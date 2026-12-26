@@ -20,7 +20,7 @@
 <meta name="twitter:image:alt" content="雪の森の家の前で、サンタがトナカイに円盤のプレゼントを見せるゲーム画面">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preload" href="vendor/mochiy.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
 <main id="game" class="wait" aria-label="12月26日のサンタのゲーム画面">
@@ -60,13 +60,14 @@
         </div>
         <p id="oq"></p>
         <div id="actions">
-          <button id="shareX" type="button" aria-label="Xにシェア">
+          <a id="shareX" aria-label="Xにシェア" aria-describedby="xHint" rel="noopener noreferrer">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-7.4 8.5L23.3 22h-6.8l-5.4-7.1L4.9 22H1.7l7.9-9L1.2 2h7l4.9 6.5zm-1.2 18h1.9L7.2 3.9H5.1z"/></svg><span data-i18n="share">にシェア</span>
-          </button>
+          </a>
           <a id="saveImage" download="santa-1226.jpg" hidden>
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 16v4h18v-4"/></svg><span data-i18n="save">画像を保存</span>
           </a>
         </div>
+        <p id="xHint" role="status"></p>
         <details id="manual">
           <summary data-i18n="manual">画像付きで投稿するには</summary>
           <p id="instructions">画像を長押し、または「画像を保存」で保存して、Xの投稿画面で添付してください。</p>
@@ -92,7 +93,7 @@
   <div id="choices"></div>
 </dialog>
 <!-- サンタの動きの元の記録：The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. -->
-<script src="js/locales.js"></script>
+<script src="js/locales.js?v=2"></script>
 <script src="js/i18n.js"></script>
 <script src="vendor/three.min.js"></script>
 <script src="js/physics.js"></script>
@@ -101,7 +102,7 @@
 <script src="js/scene.js"></script>
 <script src="js/santa.js"></script>
 <script src="js/audio.js?v=3"></script>
-<script src="js/result.js?v=2"></script>
+<script src="js/result.js?v=3"></script>
 <script src="js/starts.js"></script>
 <script src="js/game.js?v=6"></script>
 </body>

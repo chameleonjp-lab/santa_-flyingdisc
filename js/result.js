@@ -121,16 +121,51 @@ window.SantaResult = (() => {
     });
   }
 
+  // Xのアプリ内では、共有APIが存在してもファイルを渡せないことがある。
+  function inX() {
+    const ua = navigator.userAgent;
+    if (/Twitter|\bX(?:Android|iOS| for (?:iPhone|iPad|Android))\b/i.test(ua)) return true;
+    try {
+      const ref = new URL(document.referrer);
+      if (ref.protocol === 'android-app:') return ref.hostname === 'com.twitter.android';
+      if (/^https?:$/.test(ref.protocol) && /(^|\.)(x\.com|twitter\.com|t\.co)$/i.test(ref.hostname)
+          && (/Android|iPhone|iPad|Mobile/i.test(ua) || navigator.maxTouchPoints > 0)) return true;
+    } catch {}
+    // Xの名前も参照元も送らないiOS / Androidの埋め込みブラウザ。
+    return (/iPhone|iPad|iPod/.test(ua) && /AppleWebKit/.test(ua) && !/Safari\//.test(ua)) ||
+      /Android.*; wv\)/.test(ua);
+  }
+
+  function supportsCopy() {
+    try {
+      return !!(navigator.clipboard?.write && window.ClipboardItem &&
+        (!ClipboardItem.supports || ClipboardItem.supports('image/png')));
+    } catch { return false; }
+  }
+
+  const share = $('shareX');
+  function busy(value) {
+    share.setAttribute('aria-disabled', String(value));
+  }
+
+  // WebKitでタップの権限が切れないよう、表示する画像を先に用意する。
+  function encode(canvas, type) {
+    return new Promise(resolve => {
+      const timer = setTimeout(resolve, 3500, null);
+      canvas.toBlob(blob => { clearTimeout(timer); resolve(blob); }, type, .94);
+    });
+  }
+
   async function prepare(result) {
     try {
       await Promise.race([ready, new Promise(resolve => setTimeout(resolve, 1600))]);
       if (current !== result) return;
-      const blob = await new Promise(resolve => draw(result).toBlob(resolve, 'image/jpeg', .94));
+      const blob = await encode(draw(result), result.webview ? 'image/png' : 'image/jpeg');
       if (current !== result) return;
       if (!blob) throw Error('image');
       const url = await imageURL(blob);
       if (current !== result) return;
-      const name = 'santa-1226-' + result.pts + '.jpg';
+      const name = 'santa-1226-' + result.pts + (result.webview ? '.png' : '.jpg');
       $('scoreImage').src = url;
       await $('scoreImage').decode?.();
       if (current !== result) return;
@@ -139,23 +174,61 @@ window.SantaResult = (() => {
       $('saveImage').download = name;
       $('saveImage').hidden = false;
       $('summary').hidden = true;
-      if (typeof File === 'function' && navigator.share && navigator.canShare) {
+      if (result.webview) {
+        if (supportsCopy()) result.png = blob;
+        $('xHint').textContent = t(result.png ? 'xPaste' : 'instructions');
+      } else if (typeof File === 'function' && navigator.share && navigator.canShare) {
         const files = [new File([blob], name, { type: blob.type })];
-        if (navigator.canShare({ files })) result.files = files;
+        if (navigator.canShare({ files }) && navigator.canShare({ files, text: result.text })) result.files = files;
       }
     } catch {
       if (current !== result || !$('scoreImage').hidden) return;
       $('instructions').textContent = t('noImage');
+      if (result.webview) $('xHint').textContent = t('noImage');
     } finally {
-      if (current === result) $('shareX').disabled = false;
+      if (current === result) busy(false);
     }
   }
 
-  $('shareX').onclick = async () => {
+  // Xの投稿リンクは画像を受け取れない。コピー完了後に同じ画面で投稿欄を開く。
+  // 書き込みの拒否・無応答時は保存を案内し、次のタップは通常のリンクにする。
+  async function copyAndOpen(result) {
+    busy(true);
+    let timer;
+    try {
+      const item = new ClipboardItem({ 'image/png': result.png });
+      await Promise.race([
+        navigator.clipboard.write([item]),
+        new Promise((_, reject) => { timer = setTimeout(reject, 1200); })
+      ]);
+    } catch {
+      if (current === result) {
+        result.direct = true;
+        $('xHint').textContent = t('xRetry');
+      }
+      return;
+    } finally {
+      clearTimeout(timer);
+      if (current === result) busy(false);
+    }
+    if (current !== result || document.hidden) return;
+    result.direct = true;
+    $('xHint').textContent = t('xCopied');
+    try { location.assign(share.href); } catch {} // WebViewが遷移を拒否しても再タップ可能
+  }
+
+  share.onclick = async event => {
     const result = current;
-    if (!result) return;
+    if (!result || share.getAttribute('aria-disabled') === 'true') return event.preventDefault();
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (result.webview) {
+      if (!result.png || result.direct) return;
+      event.preventDefault();
+      return copyAndOpen(result);
+    }
+    event.preventDefault();
     if (!result.files) return manual('');
-    $('shareX').disabled = true;
+    busy(true);
     $('shareStatus').textContent = t('chooseX');
     try {
       // iOS ではタップの処理内で、画像の準備を待たずに共有を呼ぶ。
@@ -166,7 +239,7 @@ window.SantaResult = (() => {
       if (error.name === 'AbortError') $('shareStatus').textContent = '';
       else manual(t('manualShare'));
     } finally {
-      if (current === result) $('shareX').disabled = false;
+      if (current === result) busy(false);
     }
   };
   $('copyText').onclick = async () => {
@@ -189,8 +262,17 @@ window.SantaResult = (() => {
     if (!$('manual').open) $('shareStatus').textContent = '';
   };
 
+  window.addEventListener('pageshow', () => {
+    if (current?.png && current.direct) {
+      current.direct = false;
+      $('xHint').textContent = t('xPaste');
+    }
+  });
+
   function hide() {
     current = null;
+    share.removeAttribute('href');
+    $('xHint').textContent = '';
     $('over').classList.remove('on');
     $('game').classList.remove('results');
     $('tools').inert = false;
@@ -205,15 +287,16 @@ window.SantaResult = (() => {
     hide();
     const score = t('summary', num(pts), num(got), num(stage));
     const text = score + '\n#12月26日のサンタ\n' + window.SantaI18n.link(site);
-    current = { pts, got, stage, best, record, text };
+    current = { pts, got, stage, best, record, text, webview: inX() };
     $('scoreImage').alt = $('summary').textContent = score + ' ' +
       (record ? t('record') : t('best', num(best)));
     $('summary').hidden = false;
     $('post').value = text;
     $('intent').href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(text);
-    $('intent').target = /Twitter/i.test(navigator.userAgent) ? '_self' : '_blank';
+    share.href = $('intent').href;
+    share.target = $('intent').target = current.webview ? '_self' : '_blank';
     $('instructions').textContent = t('instructions');
-    $('shareX').disabled = true;
+    busy(true);
     $('oq').textContent = record ? t('cheer') :
       got ? t('nextYear') : t('blame');
     $('tools').inert = true;
