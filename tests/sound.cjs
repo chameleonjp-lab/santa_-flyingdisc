@@ -134,7 +134,14 @@ async function check(browser) {
       until('fly');
       g.fly.p = [x, y, z + .03];
       g.fly.v = [0, 0, -15];
+      const before = g.cam.projectionMatrix.clone();
       g.tick(.02);
+      if (cues.includes('delivery')) {
+        for (let i = 0; i < 56; i++) {
+          g.tick(.04);
+          if (!before.equals(g.cam.projectionMatrix)) throw Error('camera moved on success');
+        }
+      }
       if (g.G.mode !== 'after') throw Error('No hit at ' + [x,y,z]);
       until(g.G.miss === 5 ? 'over' : g.left.length ? 'aim' : 'go');
       return cues.slice();
@@ -156,15 +163,33 @@ async function check(browser) {
   await hit([-4.5,1,-3.9], 'sled');
   await hit([-2.45,1.72], 'glass', 'delivery', 'center', 'party', 'shard');
   await hit([2.45,1.72], 'streak', 'clear');
-  await page.waitForFunction(() => __game.G.stage === 2 && cues.includes('heal'));
+  await page.waitForFunction(() => __game.G.stage === 2);
+  assert.deepEqual(await page.evaluate(() => [__game.G.miss, cues.includes('heal')]), [4, false]);
+  await hit([-2.45,1.72], 'delivery');
+  await hit([2.45,4.25], 'clear');
+  await page.waitForFunction(() => __game.G.stage === 3);
+  assert.deepEqual(await page.evaluate(() => [__game.G.miss, cues.filter(k => k === 'heal').length]), [3, 1]);
+  await page.evaluate(async () => {
+    __game.G.miss = 0;
+    cues.length = 0;
+    await __game.go(4);
+    await __game.go(5, true);
+  });
+  assert.deepEqual(await page.evaluate(() => [__game.G.miss, cues.includes('heal')]), [0, false]);
   await stage(2);
+  const previousCats = await page.evaluate(() => played.filter(name => name === 'cat.mp3').length);
   await hit([2.45,1.72], 'cat', 'glass');
+  assert.equal(await page.evaluate(() => played.filter(name => name === 'cat.mp3').length), previousCats + 1);
+  assert(await page.evaluate(() => played.includes('angry.mp3')));
   assert(!(await hit([2.45,1.72], 'empty', 'cat')).includes('glass'));
   await hit([-2.45,1.72], 'delivery');
   assert(!(await hit([-2.45,1.72], 'duplicate', 'empty')).includes('delivery'));
   await stage(3);
   await hit([.75,1.6,-8], 'tree');
+  await stage(6);
+  assert.equal(await page.evaluate(() => __game.cfg.wind), -3.4);
   await stage(4);
+  assert.equal(await page.evaluate(() => __game.cfg.wind), 3.4);
   await hit([0,.05,-6], 'wind', 'snow');
   await stage(5);
   await hit([-.7,2.08,-7.8], 'snowman', 'head', 'roll');
