@@ -51,6 +51,10 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .pop.bad b{font-size:clamp(28px,6.6vw,44px)}
 @keyframes pop{0%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1.06)}20%,82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}
 #title{position:absolute;inset:0;pointer-events:none;text-align:center;transition:opacity .35s;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(20px,5vh,56px) 16px 14px}
+#start{pointer-events:auto;position:absolute;bottom:16px;left:50%;transform:translateX(-50%);white-space:nowrap;font-family:"Mochiy Pop One",sans-serif;font-size:17px;padding:0 22px;min-height:50px;border:2px solid white;background:var(--red);box-shadow:0 4px 0 #8b1720,0 6px 12px #0b18284d}
+#start:active{bottom:13px;box-shadow:0 1px 0 #8b1720}
+#title.off #start{pointer-events:none}
+@media(max-width:410px),(max-height:460px){#start{left:12px;transform:none;font-size:16px;padding:0 16px}}
 #title.off{opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
 h1{font-size:clamp(42px,11vw,76px);color:#fff;text-shadow:0 4px 0 var(--red),0 8px 24px #0b1828}
 #title p{margin:10px 0 0;font-size:17px;text-shadow:0 1px 8px #0b1828}

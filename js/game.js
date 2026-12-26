@@ -137,7 +137,31 @@ function boot(saved) {
     return y => { const h = (s.a[0].y - y) / S; return s.a[0].x + (h <= 1 ? c0 + c1 * h + c2 * h * h : c0 + c1 + c2 + (c1 + 2 * c2) * (h - 1)); };
   };
   const push = e => { const r = box.getBoundingClientRect(), l = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (l.length ? l : [e]).forEach(c => pts.push({ x: c.clientX - r.left, y: c.clientY - r.top, t: c.timeStamp || e.timeStamp })); };
-  box.addEventListener('pointerdown', e => { if (e.target.closest('button,#over') || pts || (G.mode !== 'aim' && G.mode !== 'title')) return; wake(); sfx('grab'); winding = false; powerStep = 0; pid = e.pointerId; try { box.setPointerCapture(pid); } catch { } pts = []; push(e); box.classList.add('drag'); santa.prime(); });
+  // ボタン、画面のタップ、直接スワイプのいずれでも一度だけ開始する。
+  function begin() {
+    if (G.mode !== 'title') return;
+    wake();
+    sfx('start');
+    G.mode = 'aim';
+    $('title').classList.add('off');
+    box.classList.remove('wait');
+    save();
+  }
+  $('start').onclick = begin;
+
+  // タッチ操作の終了やクリックで初めて再生を許可するブラウザにも対応。
+  const resumeOnGesture = e => {
+    if (sound && !e.target.closest('button,#over,#load')) wake();
+  };
+  box.addEventListener('touchend', resumeOnGesture, { passive: true });
+  box.addEventListener('click', resumeOnGesture);
+  box.addEventListener('pointerdown', e => {
+    if (e.target.closest('button,#over,#load') || pts || (G.mode !== 'aim' && G.mode !== 'title')) return;
+    if (G.mode === 'aim') { wake(); sfx('grab'); }
+    winding = false; powerStep = 0; pid = e.pointerId;
+    try { box.setPointerCapture(pid); } catch { }
+    pts = []; push(e); box.classList.add('drag'); santa.prime();
+  });
   box.addEventListener('pointermove', e => {
     if (!pts || e.pointerId !== pid) return;
     push(e);
@@ -148,8 +172,14 @@ function boot(saved) {
     }
   });
   const end = e => {
-    if (!pts || e.pointerId !== pid) return; if (e.type === 'pointerup') { wake(); const last = pts.at(-1), r = box.getBoundingClientRect(); if (Math.hypot(e.clientX - r.left - last.x, e.clientY - r.top - last.y) > 1) push(e); }
-    const s = read(pts), far = Math.hypot(pts.at(-1).x - pts[0].x, pts.at(-1).y - pts[0].y); ghostPts = pts; ghost = 1; pts = null; box.classList.remove('drag'); $('fill').style.height = 0; if (e.type !== 'pointerup' || far < 30) { santa.unwind(); sfx('cancel'); return; }
+    if (!pts || e.pointerId !== pid) return; if (e.type === 'pointerup') { if (G.mode === 'aim') wake(); const last = pts.at(-1), r = box.getBoundingClientRect(); if (Math.hypot(e.clientX - r.left - last.x, e.clientY - r.top - last.y) > 1) push(e); }
+    const s = read(pts), far = Math.hypot(pts.at(-1).x - pts[0].x, pts.at(-1).y - pts[0].y); ghostPts = pts; ghost = 1; pts = null; box.classList.remove('drag'); $('fill').style.height = 0;
+    if (e.type !== 'pointerup' || far < 30) {
+      santa.unwind();
+      if (G.mode === 'title' && e.type === 'pointerup') begin();
+      else sfx('cancel');
+      return;
+    }
     if (!s || s.ch < 30 || s.dy < s.ch * .3) { santa.unwind(); sfx('invalid'); say('上へスワイプ', '家にむかって、指をはらうように', true); return; } shoot(s);
   };
   box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
@@ -172,11 +202,7 @@ function boot(saved) {
   }
   // スワイプが決まると、ふりかぶって投げる動きに入り、手を離すコマで円盤が飛び出す
   function launch(L) {
-    if (G.mode === 'title') {
-      $('title').classList.add('off');
-      box.classList.remove('wait');
-      sfx('start');
-    }
+    begin();
     G.mode = 'throw'; G.thrown = true; hold = L; hush(); $('mark').style.display = 'block'; $('mark').style.bottom = `calc(${L.power * 100}% - 2px)`; santa.throw(release, () => sfx('swing', L.power), L.power);
   }
   function release() {
@@ -244,7 +270,7 @@ function boot(saved) {
       if (!left().length) sfx('clear');
       G.next = 2.3; zones(); hud(); save(); return true;
     }
-    G.miss++; G.streak = 0; pose = 'sad'; santa.play('sad', { fade: .2 }); later(1.7, () => sulk(true)); later(4.1, () => sulk(false)); G.next = 2.1; sfx('miss');
+    G.miss++; G.streak = 0; pose = 'sad'; santa.play('sad', { fade: .2 }); later(1.7, () => sulk(true)); later(4.1, () => sulk(false)); G.next = 2.1; sfx('miss', !c.lit);
     if (c.lit) { sfx('duplicate'); say('もうとどけた部屋', '明かりの残る窓をねらおう', true); } else { sfx('cat'); say('るすの部屋だった', was ? 'ネコがまた怒っている' : 'ネコが怒っている', true); } hud(); save(); return true;
   }
   function advance() {

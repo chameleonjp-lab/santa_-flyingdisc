@@ -1,9 +1,34 @@
-// 曲は一度だけデコードする。投球や衝突の音はその場で作り、曲の通信を待たない。
+// 曲と効果音は個別にデコードする。読み込み前や失敗時も合成音で操作に応える。
 window.createSantaAudio = function () {
   let ac, out, music, track, buffer, noise, flight;
   let enabled = false, hidden = document.hidden, loading = false, retryAt = 0;
   const voices = new Set(), recent = new Map();
   const active = () => enabled && !hidden && ac?.state === 'running';
+
+  const clips = new Map(), pending = new Set(), retry = new Map();
+  let startUntil = 0;
+
+  async function loadClip(key) {
+    if (clips.has(key) || pending.has(key) || Date.now() < retry.get(key)) return;
+    pending.add(key);
+    try {
+      const response = await fetch('assets/audio/' + key + '.mp3');
+      if (!response.ok) throw Error(key);
+      clips.set(key, await ac.decodeAudioData(await response.arrayBuffer()));
+    } catch {
+      retry.set(key, Date.now() + 10000);
+    } finally {
+      pending.delete(key);
+    }
+  }
+
+  function playable() {
+    if (!active()) return;
+    if (startUntil > performance.now()) sfx('start');
+    startUntil = 0;
+    for (const key of ['disc', 'glass', 'cat', 'laugh', 'angry']) loadClip(key);
+    startMusic();
+  }
 
   async function startMusic() {
     if (!active() || track || loading || Date.now() < retryAt) return;
@@ -32,7 +57,7 @@ window.createSantaAudio = function () {
     const Audio = window.AudioContext || window.webkitAudioContext;
     ac = new Audio();
     out = ac.createGain();
-    out.gain.value = .48;
+    out.gain.value = .6;
     out.connect(ac.destination);
     music = ac.createGain();
     music.gain.value = .34;
@@ -41,7 +66,7 @@ window.createSantaAudio = function () {
     const samples = noise.getChannelData(0);
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
     ac.onstatechange = () => {
-      if (active()) startMusic();
+      if (active()) playable();
       else silence();
     };
   }
@@ -61,12 +86,13 @@ window.createSantaAudio = function () {
     enabled = on;
     try {
       if (!on || hidden) {
+        startUntil = 0;
         silence();
         return;
       }
       if (!ac || ac.state === 'closed') init();
-      if (!active()) ac.resume().then(startMusic).catch(() => {});
-      else startMusic();
+      if (!active()) ac.resume().then(playable).catch(() => {});
+      else playable();
     } catch { /* Web Audio が使えない端末でも投げられる */ }
   }
   function visibility(hide) {
@@ -76,6 +102,28 @@ window.createSantaAudio = function () {
   document.addEventListener('visibilitychange', () => visibility(document.hidden));
   window.addEventListener('pagehide', () => visibility(true));
   window.addEventListener('pageshow', () => visibility(document.hidden));
+
+  function sample(key, t, level, rate = 1, offset = 0) {
+    const clip = clips.get(key);
+    if (!clip) return null;
+    const src = ac.createBufferSource(), volume = ac.createGain();
+    src.buffer = clip;
+    volume.gain.value = level;
+    src.playbackRate.setValueAtTime(rate, t);
+    if (key === 'disc') {
+      // 投球の強さで回転を変え、遠ざかるにつれて低く、小さくする。
+      src.loop = true;
+      src.loopStart = .32;
+      src.loopEnd = 1.23;
+      src.playbackRate.linearRampToValueAtTime(rate * .74, t + 1.35);
+      volume.gain.setTargetAtTime(level * .32, t + .28, .52);
+    }
+    src.connect(volume).connect(out);
+    src.onended = () => voices.delete(src);
+    src.start(t, offset);
+    voices.add(src);
+    return src;
+  }
 
   function play(src, node, at, duration, level) {
     const volume = ac.createGain(), g = volume.gain;
@@ -121,10 +169,10 @@ window.createSantaAudio = function () {
     tone(t, f, f * .38, .24, level);
     rush(t, f * 8, 280, .12, level);
   }
-  function duck(t) {
+  function duck(t, duration = .42) {
     music.gain.cancelScheduledValues(t);
     music.gain.setTargetAtTime(.13, t, .025);
-    music.gain.setTargetAtTime(.34, t + .42, .22);
+    music.gain.setTargetAtTime(.34, t + duration, .22);
   }
 
   const effects = {
@@ -137,8 +185,9 @@ window.createSantaAudio = function () {
     invalid: t => chime(t, [330, 220], .1),
     swing: (t, p) => rush(t, 550, 2300 + p * 1600, .34, .58),
     release(t, p) {
-      tone(t, 640 + p * 370, 180, .24, .14);
-      flight = rush(t, 1800 + p * 1400, 380, 3, .38, 5);
+      tone(t, 640 + p * 370, 180, .16, .09);
+      flight = sample('disc', t, 1.04 + p * .27, .89 + p * .46)
+        || rush(t, 1800 + p * 1400, 380, 3, .38, 5);
     },
     curve: t => tone(t, 400, 1050, .48, .085),
     wind: (t, w) => rush(t, w > 0 ? 380 : 920, w > 0 ? 920 : 380, 1.6, .22 * Math.abs(w)),
@@ -158,7 +207,8 @@ window.createSantaAudio = function () {
     land: (t, speed) => rush(t, 1050, 220, .23, Math.min(.45, speed * .065)),
     floor: (t, speed) => knock(t, 250, Math.min(.34, speed * .05)),
     glass(t) {
-      duck(t);
+      duck(t, 1.35);
+      if (sample('glass', t, 1.5)) return;
       rush(t, 4800, 1800, .29, .8);
       rush(t + .04, 7100, 3200, .74, .38);
       for (let i = 0; i < 12; i++) {
@@ -169,12 +219,23 @@ window.createSantaAudio = function () {
     shard: t => chime(t, [2150 + 1400 * Math.random()], 0, .035),
     empty: t => rush(t, 1700, 360, .28, .32),
     cat(t) {
+      if (sample('cat', t + .3, 1.1)) return;
       tone(t + .28, 540, 850, .14, .13, 'triangle');
       tone(t + .39, 850, 345, .52, .18, 'triangle');
     },
-    miss: t => chime(t + .19, [294, 220], .125, .18),
+    miss(t, cat) {
+      duck(t, cat ? 1.85 : 1.35);
+      chime(t + .14, [294, 220], .11, .11);
+      // 猫の威嚇が終わる頃に、サンタの短いうなり声を重ねる。
+      if (cat) sample('angry', t + 1.26, 1.13, 1.12, .31);
+      else sample('angry', t + .31, 1.13);
+    },
     duplicate: t => chime(t, [330, 330, 247], .12),
-    delivery: t => chime(t + .19, [587, 740, 880, 1175]),
+    delivery(t) {
+      duck(t, 1.85);
+      chime(t + .18, [587, 740, 880, 1175], .075, .115);
+      sample('laugh', t + .42, .95);
+    },
     center: t => chime(t + .59, [1480, 1760], .06, .1),
     bend: t => tone(t + .49, 880, 1320, .24, .11),
     streak: (t, n) => chime(t + .79, [880, 1175, 1319, 1480, 1760].slice(0, n), .055, .095),
@@ -191,7 +252,11 @@ window.createSantaAudio = function () {
   };
 
   function sfx(key, value) {
-    if (!active()) return;
+    if (!active()) {
+      // 初回タップの直後に resume が完了する端末でも、開始音だけ一度鳴らす。
+      if (key === 'start' && enabled && !hidden) startUntil = performance.now() + 900;
+      return;
+    }
     try {
       const t = ac.currentTime;
       if (key === 'impact') {
