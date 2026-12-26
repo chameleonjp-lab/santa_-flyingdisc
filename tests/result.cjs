@@ -2,7 +2,7 @@
 const { chromium, webkit } = require('playwright');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const site = 'https://chameleonjp.com/santa_-flyingdisc/';
+const site = 'https://chameleonjp.com/santa_flyingdisc/';
 const title = '12月26日のサンタ';
 
 async function check(browser) {
