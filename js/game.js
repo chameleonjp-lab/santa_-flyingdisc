@@ -187,7 +187,9 @@ function boot(saved) {
   const cancelSwipe = () => { if (pts) end({ pointerId: pid, type: 'pointercancel' }); };
   window.addEventListener('blur', cancelSwipe);
   document.addEventListener('visibilitychange', () => { if (document.hidden) cancelSwipe(); });
-  box.addEventListener('contextmenu', e => e.preventDefault());
+  box.addEventListener('contextmenu', e => {
+    if (!e.target.closest('#over')) e.preventDefault();
+  });
 
   // なぞった線のとおりに飛ばす。円盤の近くからなぞったときは線をその場所のまま、離れた所からなぞったときは線を円盤まで平行に動かして使う
   let route = null, routeA = 0;
@@ -278,7 +280,19 @@ function boot(saved) {
     if (c.lit) { sfx('duplicate'); say('もうとどけた部屋', '明かりの残る窓をねらおう', true); } else { sfx('cat'); say('るすの部屋だった', was ? 'ネコがまた怒っている' : 'ネコが怒っている', true); } hud(); save(); return true;
   }
   function advance() {
-    if (G.miss >= MAX) { G.mode = 'over'; sfx('over'); const nb = G.pts > G.best; if (nb) { sfx('record'); G.best = G.pts; store.set('sf-best', G.best); } $('on').textContent = G.got; $('op').textContent = `${G.pts}点・${G.stage}軒目まで`; $('oq').textContent = G.got ? '「来年は、もっと早く走ります…」' : '「やっぱり、ぼくのせいですか…」'; $('ob').textContent = nb ? 'じこベスト更新！' : `じこベスト ${G.best}点`; $('over').classList.add('on'); $('again').focus({ preventScroll: true }); save(); return; }
+    if (G.miss >= MAX) {
+      G.mode = 'over';
+      sfx('over');
+      const record = G.pts > G.best;
+      if (record) {
+        sfx('record');
+        G.best = G.pts;
+        store.set('sf-best', G.best);
+      }
+      save();
+      window.SantaResult.show(G, record);
+      return;
+    }
     if (!left().length) return go(G.stage + 1, true); ready();
   }
   // 次の家へ。いまの画面を写し取り、薄くしながら新しい家を見せる
@@ -304,7 +318,7 @@ function boot(saved) {
     if (wind) sfx('wind', wind);
     tip({ 2: '明るい窓をねらおう。2軒クリアごとにチャンス＋1', 3: '木をよけるように、線を曲げてなぞろう', 4: '横風に注意！ 矢印と反対にずらして投げよう', 5: '雪だるまも、線を曲げてよけよう' }[n] || ''); save();
   }
-  $('again').onclick = () => { if (G.mode !== 'over') return; wake(); sfx('restart'); $('over').classList.remove('on'); Object.assign(G, { got: 0, pts: 0, miss: 0, streak: 0, thrown: false }); $('mark').style.display = 'none'; go(1); };
+  $('again').onclick = () => { if (G.mode !== 'over') return; wake(); sfx('restart'); window.SantaResult.hide(); Object.assign(G, { got: 0, pts: 0, miss: 0, streak: 0, thrown: false }); $('mark').style.display = 'none'; go(1); };
   const soundButtons = [$('snd'), $('resultSound')];
   function lab() {
     for (const button of soundButtons) {
