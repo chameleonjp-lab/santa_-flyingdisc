@@ -61,12 +61,15 @@ h1{font-size:clamp(42px,11vw,76px);color:#fff;text-shadow:0 4px 0 var(--red),0 8
 @media(max-width:899px) and (max-height:560px){#how{display:none}#title{padding-top:8px}h1{font-size:34px}#title p{margin-top:4px;font-size:14px;line-height:1.3}}
 @media(min-width:900px){#title{padding-top:3vh}h1{font-size:min(76px,9.4vh)}#title p{margin-top:6px;font-size:16px;line-height:1.35}#how{position:absolute;right:5vw;top:52%;flex-direction:column;gap:12px;text-align:left}#how li{display:flex;align-items:center;gap:10px}#how br{display:none}#how svg{width:34px;height:32px;margin:0}}
 #over{position:absolute;inset:0;display:none;place-items:center;background:#0b182899;padding:16px}
-#over.on{display:grid}
+#over.on{display:grid;overflow:auto;touch-action:pan-y}
+#resultTools{display:flex;gap:8px;margin-top:16px}
+#resultSound{background:#14263a;white-space:nowrap}
 .card{width:min(380px,100%);background:var(--snow);color:#14263a;border-radius:22px;padding:26px 24px 24px;text-align:center;box-shadow:0 10px 0 var(--red)}
 .card h2{font-size:32px}
 .card .big{font:400 72px/1.05 "Mochiy Pop One",sans-serif;color:var(--red);margin:12px 0 0}
 .card p{margin:4px 0}
-.card button{background:var(--red);color:#fff;font-size:18px;width:100%;min-height:54px;border-radius:27px;margin-top:16px}
+#again{flex:1;padding:0 6px;background:var(--red);color:#fff;font-size:18px;min-height:54px;border-radius:27px}
+@media(max-height:430px){.card{padding:12px 16px}.card h2{font-size:24px}.card .big{font-size:40px;margin:0}.card p{font-size:14px;margin:2px 0}#resultTools{margin-top:8px}}
 #fade{pointer-events:none;opacity:0;transition:opacity .5s ease-out}
 #load{position:absolute;inset:0;display:grid;place-items:center;background:var(--deep);text-align:center;padding:16px}
 #track{width:200px;height:6px;border-radius:3px;background:#ffffff26;overflow:hidden;margin:12px auto 0}#bar{height:100%;width:0;background:var(--snow);transition:width .2s}
