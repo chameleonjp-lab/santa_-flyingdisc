@@ -8,7 +8,7 @@ window.SantaResult = (() => {
     art.decode?.().catch(() => {}),
     document.fonts?.load('48px "Mochiy Pop One"').catch(() => {})
   ]);
-  const num = n => n.toLocaleString('ja-JP');
+  const { t, num } = window.SantaI18n;
   let current = null;
 
   function draw({ pts, got, stage, best, record }) {
@@ -40,7 +40,11 @@ window.SantaResult = (() => {
     c.textBaseline = 'middle';
     function label(text, x, y, size, width, color = cream, align = 'center') {
       c.textAlign = align;
-      c.font = size + 'px "Mochiy Pop One", "Hiragino Sans", sans-serif';
+      const font = document.documentElement.lang === 'ja' ? 'px "Mochiy Pop One", sans-serif' : 'px system-ui, sans-serif';
+      const weight = document.documentElement.lang === 'ja' ? '' : 'bold ';
+      c.font = weight + size + font;
+      const measured = c.measureText(text).width;
+      if (measured > width) c.font = weight + Math.max(size * .72, size * width / measured) + font;
       c.fillStyle = color;
       c.fillText(text, x, y, width);
     }
@@ -73,19 +77,19 @@ window.SantaResult = (() => {
     label(document.title, 724, 116, 86, 840);
     c.shadowOffsetY = 0;
 
-    label('スコア', 281, 260, 47, 240, gold);
+    label(t('score'), 281, 260, 47, 240, gold);
     rule(94, 265, 74); rule(394, 265, 74);
     const shine = c.createLinearGradient(0, 317, 0, 484);
     shine.addColorStop(0, '#fff3b1'); shine.addColorStop(1, '#ffac38');
     c.shadowColor = '#933219'; c.shadowOffsetY = 9;
     label(num(pts), 275, 395, 170, 410, shine);
     c.shadowOffsetY = 0;
-    label('点', 280, 533, 51, 88, gold);
+    label(t('unit'), 280, 533, 51, 335, gold);
     rule(93, 599, 388);
-    label('配達', 94, 667, 46, 120, cream, 'left');
-    label(num(got) + '個', 492, 664, 62, 277, gold, 'right');
-    label('到達', 94, 763, 46, 120, cream, 'left');
-    label(num(stage) + '軒目', 492, 760, 58, 277, gold, 'right');
+    label(t('gifts'), 94, 667, 46, 242, cream, 'left');
+    label(t('giftValue', num(got)), 492, 664, 62, 146, gold, 'right');
+    label(t('reached'), 94, 763, 46, 242, cream, 'left');
+    label(t('houseValue', num(stage)), 492, 760, 58, 146, gold, 'right');
     rule(93, 827, 388);
 
     if (record) {
@@ -94,9 +98,9 @@ window.SantaResult = (() => {
       c.moveTo(61, 867); c.lineTo(547, 867); c.lineTo(515, 917);
       c.lineTo(547, 967); c.lineTo(61, 967); c.lineTo(93, 917); c.closePath();
       c.fill(); c.stroke();
-      label('自己ベスト更新！', 308, 912, 45, 383);
+      label(t('record'), 308, 912, 45, 383);
     } else {
-      label('自己ベスト ' + num(best) + '点', 307, 910, 43, 462);
+      label(t('best', num(best)), 307, 910, 43, 462);
     }
     return canvas;
   }
@@ -141,7 +145,7 @@ window.SantaResult = (() => {
       }
     } catch {
       if (current !== result || !$('scoreImage').hidden) return;
-      $('instructions').textContent = '画像を作れませんでした。投稿文だけでも共有できます。';
+      $('instructions').textContent = t('noImage');
     } finally {
       if (current === result) $('shareX').disabled = false;
     }
@@ -152,7 +156,7 @@ window.SantaResult = (() => {
     if (!result) return;
     if (!result.files) return manual('');
     $('shareX').disabled = true;
-    $('shareStatus').textContent = '共有先でXを選んでください。';
+    $('shareStatus').textContent = t('chooseX');
     try {
       // iOS ではタップの処理内で、画像の準備を待たずに共有を呼ぶ。
       await navigator.share({ files: result.files, text: result.text });
@@ -160,7 +164,7 @@ window.SantaResult = (() => {
     } catch (error) {
       if (current !== result) return;
       if (error.name === 'AbortError') $('shareStatus').textContent = '';
-      else manual('直接共有できないため、保存した画像をXで添付してください。');
+      else manual(t('manualShare'));
     } finally {
       if (current === result) $('shareX').disabled = false;
     }
@@ -169,17 +173,17 @@ window.SantaResult = (() => {
     const result = current;
     try {
       await navigator.clipboard.writeText(result.text);
-      if (current === result) $('shareStatus').textContent = '投稿文をコピーしました。';
+      if (current === result) $('shareStatus').textContent = t('copied');
     } catch {
       if (current !== result) return;
       $('post').focus();
       $('post').select();
       $('post').setSelectionRange(0, result.text.length);
-      $('shareStatus').textContent = '選択した投稿文を長押ししてコピーしてください。';
+      $('shareStatus').textContent = t('holdText');
     }
   };
   $('saveImage').onclick = () => {
-    $('shareStatus').textContent = '保存できないときは画像を長押ししてください。';
+    $('shareStatus').textContent = t('holdImage');
   };
   $('manual').ontoggle = () => {
     if (!$('manual').open) $('shareStatus').textContent = '';
@@ -199,19 +203,19 @@ window.SantaResult = (() => {
 
   function show({ pts, got, stage, best }, record) {
     hide();
-    const score = num(pts) + '点！ プレゼントを' + num(got) + '個とどけて、' + num(stage) + '軒目まで到達！';
-    const text = score + '\n#12月26日のサンタ\n' + site;
+    const score = t('summary', num(pts), num(got), num(stage));
+    const text = score + '\n#12月26日のサンタ\n' + window.SantaI18n.link(site);
     current = { pts, got, stage, best, record, text };
-    $('scoreImage').alt = $('summary').textContent = score +
-      (record ? ' 自己ベスト更新！' : ' 自己ベスト ' + num(best) + '点');
+    $('scoreImage').alt = $('summary').textContent = score + ' ' +
+      (record ? t('record') : t('best', num(best)));
     $('summary').hidden = false;
     $('post').value = text;
     $('intent').href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(text);
     $('intent').target = /Twitter/i.test(navigator.userAgent) ? '_self' : '_blank';
-    $('instructions').textContent = '画像を長押し、または「画像を保存」で保存して、Xの投稿画面で添付してください。';
+    $('instructions').textContent = t('instructions');
     $('shareX').disabled = true;
-    $('oq').textContent = record ? '「やったぞ！ これがわしの新記録じゃ！」' :
-      got ? '「来年は、もっと早く走ります…」' : '「やっぱり、ぼくのせいですか…」';
+    $('oq').textContent = record ? t('cheer') :
+      got ? t('nextYear') : t('blame');
     $('tools').inert = true;
     $('game').classList.add('results');
     $('over').classList.add('on');

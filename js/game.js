@@ -1,18 +1,19 @@
 // ゲームの進行：スワイプの読み取り、飛行、当たり判定、割れる演出、点数、音。
 {
 const $ = id => document.getElementById(id), box = $('game');
+const { t: translate, num } = window.SantaI18n;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
 
 const artOf = k => { const n = window.ART['win' + k].wins.length, a = ['plate' + k]; for (let i = 0; i < n; i++) a.push('win' + k + i, 'lit' + k + i, 'glow' + k + i); return a; };
 const common = ['env', 'paper', 'tree', 'man', 'cat', 'kid0', 'kid1', 'kid2'];
 async function start(saved) {
-  if (!window.THREE || !window.Scenery || !window.ART || !window.GIFT || !window.Santa) { $('lt').textContent = 'ゲームの部品を読みこめませんでした。通信を確認して、ページを開きなおしてください。'; return; }
-  const n = saved?.play ? saved.stage : 1; const pr = [0, 0], bar = () => { $('bar').style.width = (pr[0] * .4 + pr[1] * .6) * 100 + '%'; }; try { await Promise.all([window.Scenery.load([...common, ...artOf(n === 1 ? 'A' : n % 2 ? 'C' : 'B')], k => { pr[0] = k; bar(); }), window.Santa.load(window.Santa.first, k => { pr[1] = k; bar(); })]); } catch { $('lt').textContent = '絵を読みこめませんでした。通信を確認して、ページを開きなおしてください。'; return; }
+  if (!window.THREE || !window.Scenery || !window.ART || !window.GIFT || !window.Santa) { $('lt').textContent = translate('failed'); return; }
+  const n = saved?.play ? saved.stage : 1; const pr = [0, 0], bar = () => { $('bar').style.width = (pr[0] * .4 + pr[1] * .6) * 100 + '%'; }; try { await Promise.all([window.Scenery.load([...common, ...artOf(n === 1 ? 'A' : n % 2 ? 'C' : 'B')], k => { pr[0] = k; bar(); }), window.Santa.load(window.Santa.first, k => { pr[1] = k; bar(); })]); } catch { $('lt').textContent = translate('failed'); return; }
   boot(saved);
 }
 function boot(saved) {
-  let gl; try { gl = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true }); } catch { $('lt').textContent = 'このブラウザでは3Dを表示できないようです。別のブラウザでお試しください。'; return; }
+  let gl; try { gl = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true }); } catch { $('lt').textContent = translate('webgl'); return; }
   const T = THREE, S = window.Scenery, F = window.Flight, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
   gl.outputColorSpace = T.LinearSRGBColorSpace; gl.toneMapping = T.NoToneMapping; gl.setClearColor(0, 1);
   const post = S.post(gl), scene = new T.Scene(), cam = new T.PerspectiveCamera(50, 1, .1, 400), envMap = S.env(gl); cam.position.set(...S.EYE); S.gu.e.value = S.tex.env;
@@ -34,10 +35,11 @@ function boot(saved) {
   const blob = new T.Mesh(new T.PlaneGeometry(1.5, 1.5), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { o: { value: .5 } }, vertexShader: 'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float o;varying vec2 u;void main(){gl_FragColor=vec4(.01,.02,.05,o*smoothstep(1.,.1,length(u)));}' })); blob.rotation.x = -Math.PI / 2; blob.position.y = -.02; blob.renderOrder = 4; scene.add(blob);
 
   // --- サンタとトナカイのやりとり ---
-  const LINES = {
-    show: ['よく見ろ。おまえがおそいから\n25日に間に合わなかったんだぞ', 'この家の子も、きのうずっと\nこれを待ってたんだ', 'おまえが道草を食うから\nまだこんなに残ってる', 'もう26日だぞ。\nだれのせいだ？', 'おまえが走らないなら\nおれが投げる'],
-    deer: ['すみません…', 'ごめんなさい…', 'はい…', '来年は走ります…']
-  }, seen = {}, pick = k => { const a = LINES[k]; return a[(seen[k] = (seen[k] ?? -1) + 1) % a.length]; };
+  const seen = {};
+  function pick(key, count) {
+    seen[key] = ((seen[key] ?? -1) + 1) % count;
+    return translate(key + seen[key]);
+  }
   let plans = [], talkT = 0, quiet = 0; const later = (t, fn) => plans.push({ t: clock + t, fn }), talkEl = $('talk');
   const talk = (who, text, sec = 2) => { talkEl.className = text ? 'on ' + who : ''; if (!text) talkEl.textContent = ''; else { sfx(who); talkEl.textContent = text; talkT = clock + sec; } };
   const sulk = on => { if (on) { if (deer.clip !== 'd_sorry' && deer.clip !== 'd_low') { deer.play('d_sorry', { fade: .14 }); if (G.thrown) sfx('deer'); } } else if (deer.clip === 'd_sorry' || deer.clip === 'd_low') deer.back('d_sorry'); else if (deer.clip !== 'd_idle') deer.back('d_look'); };
@@ -47,7 +49,7 @@ function boot(saved) {
     quiet = 0; if (wait) return later(wait, () => scold(kind)); if (kind === 'show' && santa.clip !== 'idle') return; plans = [];
     if (kind === 'blame') sfx('santa');
     santa.play(kind, { fade: .16 }); later(.8, () => sulk(true)); later(kind === 'show' ? 4.1 : 2.4, () => sulk(false));
-    if (kind === 'show' && !G.thrown) { later(.45, () => talk('santa', pick('show'), 2.1)); later(2.75, () => talk('deer', pick('deer'), 1.3)); }
+    if (kind === 'show' && !G.thrown) { later(.45, () => talk('santa', pick('show', 5), 2.1)); later(2.75, () => talk('deer', pick('deer', 4), 1.3)); }
   }
 
   // 音が読み込めない場合もゲームは続行する。
@@ -57,7 +59,7 @@ function boot(saved) {
   const sfx = (key, value) => audio?.sfx(key, value);
 
   // --- 家ごとの設定 ---
-  const X = 2.45, w1 = (x, lit, o) => ({ x, y: 1.72, w: 1.75, h: 1.6, lit, f: '1階', ...o }), w2 = (x, lit) => ({ x, y: 4.25, w: 1.7, h: 1.6, lit, f: '2階' }), w3 = lit => ({ x: 0, y: 6.45, w: 1.5, h: 1.5, lit, round: true, f: '屋根裏' });
+  const X = 2.45, w1 = (x, lit, o) => ({ x, y: 1.72, w: 1.75, h: 1.6, lit, f: 'ground', ...o }), w2 = (x, lit) => ({ x, y: 4.25, w: 1.7, h: 1.6, lit, f: 'upper' }), w3 = lit => ({ x: 0, y: 6.45, w: 1.5, h: 1.5, lit, round: true, f: 'attic' });
   const keyOf = n => n === 1 ? 'A' : n % 2 ? 'C' : 'B', SIDE = .5, tree = s => [s * (1.25 - SIDE), -8, 3.5, 1.25], man = s => [s * (1.2 - SIDE), -7.8, 1.2];
   // 家の絵が決まっているので、窓の並びは 左下・右下・左上・右上・屋根裏 の順に固定
   const plan = n => {
@@ -80,7 +82,7 @@ function boot(saved) {
   // --- 状態 ---
   const MAX = 5, G = { thrown: false, mode: 'title', stage: 1, got: 0, pts: 0, miss: 0, streak: 0, best: +store.get('sf-best') || 0, done: [] };
   let cfg, house, props = [], shards = [], lie = null, fly = null, tl = 0, slow = 0, view = null, clock = 0, sensI = +(store.get('sf-sens') ?? 1), body = null, headOff = null, wind = 0, rank = null;
-  const sens = [['よわめ', .72], ['ふつう', 1], ['つよめ', 1.4]]; if (!sens[sensI]) sensI = 1;
+  const sens = [.72, 1, 1.4]; if (!sens[sensI]) sensI = 1;
 
   const lit = () => house.userData.wins.filter(w => w.cfg.lit), left = () => lit().filter(w => !w.broken);
   function build() {
@@ -94,12 +96,12 @@ function boot(saved) {
   // 強さの目もり：いまの家で、まっすぐ投げたときに窓の高さへ届く範囲
   function zones() {
     const rows = {}; left().forEach(w => rows[w.cfg.f] = w.cfg); const hs = []; for (let i = 0; i <= 50; i++) hs.push(F.height(i / 50));
-    $('zones').innerHTML = Object.entries(rows).map(([f, w]) => { const r = w.h / 2 - .1, ok = hs.map((h, i) => Math.abs(h - w.y) < r ? i : -1).filter(i => i >= 0); if (!ok.length) return ''; const a = ok[0] * 2, b = ok.at(-1) * 2; return `<i style="bottom:${a}%;height:${b - a}%"></i><span style="bottom:${(a + b) / 2}%">${f}</span>`; }).join('');
+    $('zones').innerHTML = Object.entries(rows).map(([f, w]) => { const r = w.h / 2 - .1, ok = hs.map((h, i) => Math.abs(h - w.y) < r ? i : -1).filter(i => i >= 0); if (!ok.length) return ''; const a = ok[0] * 2, b = ok.at(-1) * 2; return `<i style="bottom:${a}%;height:${b - a}%"></i><span style="bottom:${(a + b) / 2}%">${translate(f)}</span>`; }).join('');
   }
   function hud() {
-    $('n').textContent = G.got; $('pts').textContent = G.pts + '点'; $('stage').textContent = G.stage + '軒目'; $('rest').textContent = 'あと' + left().length + '部屋';
-    $('lives').innerHTML = Array.from({ length: MAX }, (_, i) => `<svg class="${i < MAX - G.miss ? '' : 'off'}" viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="#d4222b"/><path d="M17 2v30M2 17h30" stroke="#fff" stroke-width="5"/><circle cx="17" cy="17" r="4.5" fill="#ffd166"/></svg>`).join(''); $('lives').setAttribute('aria-label', `残り${MAX - G.miss}回`);
-    const a = Math.abs(wind); $('wind').innerHTML = a ? `風 ${a.toFixed(1)}m<svg viewBox="0 0 46 18" style="transform:scaleX(${wind > 0 ? 1 : -1})"><path d="M2 9h${(16 + a * 4.5).toFixed(0)}m-8-7l8 7-8 7" fill="none" stroke="#ffd166" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>` : '';
+    $('n').textContent = num(G.got); $('pts').textContent = translate('points', num(G.pts)); $('stage').textContent = translate('house', num(G.stage)); $('rest').textContent = translate('left', left().length);
+    $('lives').innerHTML = Array.from({ length: MAX }, (_, i) => `<svg class="${i < MAX - G.miss ? '' : 'off'}" viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="#d4222b"/><path d="M17 2v30M2 17h30" stroke="#fff" stroke-width="5"/><circle cx="17" cy="17" r="4.5" fill="#ffd166"/></svg>`).join(''); $('lives').setAttribute('aria-label', translate('lives', MAX - G.miss));
+    const a = Math.abs(wind); $('wind').innerHTML = a ? `${translate('wind')} ${a.toLocaleString(document.documentElement.lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}m<svg viewBox="0 0 46 18" style="transform:scaleX(${wind > 0 ? 1 : -1})"><path d="M2 9h${(16 + a * 4.5).toFixed(0)}m-8-7l8 7-8 7" fill="none" stroke="#ffd166" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>` : '';
   }
   const say = (a, b, bad) => { const p = $('pop'); p.className = 'pop'; p.children[0].textContent = a; p.children[1].textContent = b; void p.offsetWidth; p.className = 'pop on' + (bad ? ' bad' : ''); clearTimeout(say.t); say.t = setTimeout(() => p.className = 'pop', 1900); };
 
@@ -119,11 +121,11 @@ function boot(saved) {
   // --- スワイプ ---
   let winding = false, powerStep = 0, pts = null, pid = null, ghost = 0, ghostPts = [];
   // 強さは、指がいちばん速く動いた瞬間（0.07秒ぶん）の速さで決める。画面の大きさがちがっても同じ感じになるよう、絵の大きさでそろえる
-  const SP0 = 300, SP1 = 2700, unit = () => vh / base().h / 750, need = p => (SP0 + SP1 * p) * unit() / sens[sensI][1];
+  const SP0 = 300, SP1 = 2700, unit = () => vh / base().h / 750, need = p => (SP0 + SP1 * p) * unit() / sens[sensI];
   const speed = a => { let best = 0; for (let i = 0, j = 0, len = 0; j < a.length - 1; j++) { len += Math.hypot(a[j + 1].x - a[j].x, a[j + 1].y - a[j].y); while (i < j && a[j + 1].t - a[i + 1].t >= 70) { len -= Math.hypot(a[i + 1].x - a[i].x, a[i + 1].y - a[i].y); i++; } best = Math.max(best, len / Math.max(50, a[j + 1].t - a[i].t)); } return best * 1000; };
   const read = list => {   // 点の並び → 強さと、線の形
     if (!list || list.length < 2) return null; let i0 = 0; list.forEach((p, i) => { if (p.y > list[i0].y + 2) i0 = i; }); const a = list.slice(i0); if (a.length < 2) return null;
-    const s = a[0], e = a.at(-1), dx = e.x - s.x, dy = s.y - e.y; return { a, dx, dy, ch: Math.hypot(dx, dy), power: clamp((speed(a) / unit() * sens[sensI][1] - SP0) / SP1, 0, 1) };
+    const s = a[0], e = a.at(-1), dx = e.x - s.x, dy = s.y - e.y; return { a, dx, dy, ch: Math.hypot(dx, dy), power: clamp((speed(a) / unit() * sens[sensI] - SP0) / SP1, 0, 1) };
   };
   // なぞった点の並びを、なめらかな1本の線（高さごとの横位置）にする。指の細かいふるえは消え、曲がり具合は残る
   const shape = s => {
@@ -139,7 +141,7 @@ function boot(saved) {
   const push = e => { const r = box.getBoundingClientRect(), l = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (l.length ? l : [e]).forEach(c => pts.push({ x: c.clientX - r.left, y: c.clientY - r.top, t: c.timeStamp || e.timeStamp })); };
   // ボタン、画面のタップ、直接スワイプのいずれでも一度だけ開始する。
   function begin() {
-    if (G.mode !== 'title') return;
+    if (G.mode !== 'title' || $('languages').open) return;
     wake();
     sfx('start');
     G.mode = 'aim';
@@ -152,12 +154,12 @@ function boot(saved) {
 
   // タッチ操作の終了やクリックで初めて再生を許可するブラウザにも対応。
   const resumeOnGesture = e => {
-    if (sound && !e.target.closest('button,#over,#load')) wake();
+    if (sound && !$('languages').open && !e.target.closest('button,#over,#load')) wake();
   };
   box.addEventListener('touchend', resumeOnGesture, { passive: true });
   box.addEventListener('click', resumeOnGesture);
   box.addEventListener('pointerdown', e => {
-    if (e.target.closest('button,#over,#load') || pts || (G.mode !== 'aim' && G.mode !== 'title')) return;
+    if ($('languages').open || e.target.closest('button,#over,#load') || pts || (G.mode !== 'aim' && G.mode !== 'title')) return;
     if (G.mode === 'aim') { wake(); sfx('grab'); }
     winding = false; powerStep = 0; pid = e.pointerId;
     try { box.setPointerCapture(pid); } catch { }
@@ -181,11 +183,12 @@ function boot(saved) {
       else sfx('cancel');
       return;
     }
-    if (!s || s.ch < 30 || s.dy < s.ch * .3) { santa.unwind(); sfx('invalid'); say('上へスワイプ', '家にむかって、指をはらうように', true); return; } shoot(s);
+    if (!s || s.ch < 30 || s.dy < s.ch * .3) { santa.unwind(); sfx('invalid'); say(translate('up'), translate('flick'), true); return; } shoot(s);
   };
   box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
   box.addEventListener('lostpointercapture', end);
   const cancelSwipe = () => { if (pts) end({ pointerId: pid, type: 'pointercancel' }); };
+  document.addEventListener('santa-language-open', cancelSwipe);
   window.addEventListener('blur', cancelSwipe);
   document.addEventListener('visibilitychange', () => { if (document.hidden) cancelSwipe(); });
   box.addEventListener('contextmenu', e => {
@@ -228,26 +231,26 @@ function boot(saved) {
     const [x, y, z] = s.p, at = q => { const k = (q - o[2]) / (z - o[2]); return o[2] > q && z <= q ? [o[0] + (x - o[0]) * k, o[1] + (y - o[1]) * k] : null; };
     for (const p of props) {
       const t = p.userData.tree, m = p.userData.man, c = (t || m) && at((t || m)[1]); if (!c || !block(p, ...c)) continue; const [cx, cy] = c, cz = (t || m)[1];
-      burst(cx, cy, cz + .2); if (t) { bounce(s, cx, cy, cz); return fail('木にひっかかった', 'スワイプを曲げて、木をよけてみよう', 'tree'); }
+      burst(cx, cy, cz + .2); if (t) { bounce(s, cx, cy, cz); return fail(translate('tree'), translate('avoidTree'), 'tree'); }
       if (cy > NECK - .05 && p.userData.head) { sfx('head'); p.userData.head = 0; const R = window.ART.man.rect, d = S.EYE[2] - m[1], cut = ((NECK - S.EYE[1]) / d - R[2]) / (R[3] - R[2]), h = S.cut('man', m[1], m[0] < 0), hy = 2.08; p.material.uniforms.y.value.set(0, cut); h.material.uniforms.y.value.set(cut, 1); h.geometry.translate(-m[0] - Math.sign(m[0]) * SIDE, -hy, -m[1]); h.position.set(m[0], hy, m[1]); h.renderOrder = 9; scene.add(h); props.push(h); headOff = lie = { o: h, v: [s.v[0] * .4, 3.2, s.v[2] * .3], r: .34 }; }
-      bounce(s, cx, cy, cz); return fail('雪だるまに命中', 'ごめんね。曲げてよけてみよう', 'snowman');
+      bounce(s, cx, cy, cz); return fail(translate('snowman'), translate('sorry'), 'snowman');
     }
     // 地面に転がった雪だるまの頭と、左に止めてあるそり
-    if (lie && !headOff) { const h = lie.o.position, c = at(h.z); if (c && Math.hypot(c[0] - h.x, c[1] - h.y) < lie.r + .15) { burst(...c, h.z + .2); bounce(s, ...c, h.z); return fail('転がった頭に当たった', 'もっと速くスワイプしてみよう', 'roll'); } }
-    { const c = at(SLED); if (c && c[0] < -3.6 && c[0] > -6.8 && c[1] < (c[0] < -4.2 && c[0] > -5.3 ? 1.7 : 1.2)) { bounce(s, ...c, SLED); return fail('そりにぶつかった', '家の窓をねらってみよう', 'sled', true); } }
+    if (lie && !headOff) { const h = lie.o.position, c = at(h.z); if (c && Math.hypot(c[0] - h.x, c[1] - h.y) < lie.r + .15) { burst(...c, h.z + .2); bounce(s, ...c, h.z); return fail(translate('head'), translate('faster'), 'roll'); } }
+    { const c = at(SLED); if (c && c[0] < -3.6 && c[0] > -6.8 && c[1] < (c[0] < -4.2 && c[0] > -5.3 ? 1.7 : 1.2)) { bounce(s, ...c, SLED); return fail(translate('sled'), translate('aimWindow'), 'sled', true); } }
     if (o[2] > -cfg.D && z <= -cfg.D) {
       const k = (-cfg.D - o[2]) / (z - o[2]), hx = o[0] + (x - o[0]) * k, hy = o[1] + (y - o[1]) * k;
       if (hy > .1) for (const w of house.userData.wins) { const c = w.cfg, dx = hx - c.x, dy = hy - c.y; if (c.round ? Math.hypot(dx, dy) < c.w / 2 + .14 : Math.abs(dx) < c.w / 2 + .12 && Math.abs(dy) < c.h / 2 + .12) return smash(w, dx, dy, s); }
       const U = house.userData, wall = U.sil; if ([0, -.2, .2].some(q => inPoly(wall, hx + q, hy))) {
         s.p = [hx, hy, -cfg.D + .1]; s.v[2] *= -.28; s.v[0] *= .4; s.v[1] *= .15; burst(hx, hy, -cfg.D + .25, .5);
-        const t = left().map(w => w.cfg).sort((a, b) => Math.hypot(a.x - hx, a.y - hy) - Math.hypot(b.x - hx, b.y - hy))[0], dx = t.x - hx, dy = t.y - hy, a = []; if (Math.abs(dx) > t.w / 2) a.push(dx > 0 ? 'もう少し右へ' : 'もう少し左へ'); if (Math.abs(dy) > t.h / 2) a.push(dy > 0 ? 'もう少し速く' : 'もう少しゆっくり');
+        const t = left().map(w => w.cfg).sort((a, b) => Math.hypot(a.x - hx, a.y - hy) - Math.hypot(b.x - hx, b.y - hy))[0], dx = t.x - hx, dy = t.y - hy, a = []; if (Math.abs(dx) > t.w / 2) a.push(dx > 0 ? translate('right') : translate('leftward')); if (Math.abs(dy) > t.h / 2) a.push(dy > 0 ? translate('more') : translate('less'));
         const chimney = hx > 1.4 && hx < 2.6 && hy > U.under(hx) + U.snow, roof = hy > U.under(hx);
-        return fail(chimney ? 'えんとつにゴツン' : roof ? 'やねにゴツン' : 'かべにゴツン',
-          a.join('、') || 'おしい！', chimney ? 'chimney' : roof ? 'roof' : 'wall', true);
+        return fail(chimney ? translate('chimney') : roof ? translate('roof') : translate('wall'),
+          a.join(document.documentElement.lang === 'ja' ? '、' : ' · ') || translate('near'), chimney ? 'chimney' : roof ? 'roof' : 'wall', true);
       }
     }
-    if (y < .09) { s.p[1] = .09; burst(x, .05, z, 1.2); return z < -cfg.D ? fail('とおりすぎた', '家をねらって、もう一度', 'snow') : fail('雪にボフッ', 'もっと速くスワイプしてみよう', 'snow'); }
-    if (z < -cfg.D - 7 || Math.abs(x) > 15 || s.t > 4.5) return fail('とんでいった', y > 5 ? 'もう少しゆっくりでも届きます' : '家の窓をねらってみよう', 'away');
+    if (y < .09) { s.p[1] = .09; burst(x, .05, z, 1.2); return z < -cfg.D ? fail(translate('past'), translate('retryAim'), 'snow') : fail(translate('snow'), translate('faster'), 'snow'); }
+    if (z < -cfg.D - 7 || Math.abs(x) > 15 || s.t > 4.5) return fail(translate('away'), y > 5 ? translate('slower') : translate('aimWindow'), 'away');
   }
   function fail(a, b, snd, rebound = false) {
     sfx('impact'); sfx(snd); sfx('miss');
@@ -269,8 +272,8 @@ function boot(saved) {
     w.folk.visible = true; w.pop = 0; w.mad = !c.lit;
     if (delivered) {
       const a = path[0], e = [c.x + hx, 0, -cfg.D]; let dev = 0; path.forEach(p => { const k = (p[2] - a[2]) / (e[2] - a[2]); dev = Math.max(dev, Math.abs(p[0] - lerp(a[0], e[0], k))); });
-      const cv = dev > .7 ? Math.round(clamp(dev * 40, 20, 100) / 10) * 10 : 0, ct = d < .32 ? 50 : 0, st = Math.min(G.streak, 5) * 10, p = 100 + cv + ct + st, note = []; G.streak++; G.got++; G.pts += p; if (cv) note.push('カーブ +' + cv); if (ct) note.push('まんなか +50'); if (st) note.push('れんぞく +' + st);
-      say('とどいた！', '+' + p + '点' + (note.length ? '（' + note.join('・') + '）' : '')); santa.play('cheer', { fade: .2 }); later(1.9, () => sulk(false)); sfx('delivery');
+      const cv = dev > .7 ? Math.round(clamp(dev * 40, 20, 100) / 10) * 10 : 0, ct = d < .32 ? 50 : 0, st = Math.min(G.streak, 5) * 10, p = 100 + cv + ct + st, note = []; G.streak++; G.got++; G.pts += p; if (cv) note.push(translate('curve') + ' +' + cv); if (ct) note.push(translate('center') + ' +50'); if (st) note.push(translate('streak') + ' +' + st);
+      say(translate('success'), '+' + translate('points', p) + (note.length ? ' (' + note.join(' · ') + ')' : '')); santa.play('cheer', { fade: .2 }); later(1.9, () => sulk(false)); sfx('delivery');
       if (ct) sfx('center');
       if (cv) sfx('bend');
       if (st) sfx('streak', st / 10);
@@ -278,7 +281,7 @@ function boot(saved) {
       G.next = 2.3; zones(); hud(); save(); return true;
     }
     G.miss++; G.streak = 0; santa.play('sad', { fade: .2 }); later(1.7, () => sulk(true)); later(4.1, () => sulk(false)); G.next = 2.1; sfx('miss', !c.lit);
-    if (c.lit) { sfx('duplicate'); say('もうとどけた部屋', '明かりの残る窓をねらおう', true); } else { sfx('cat'); say('るすの部屋だった', was ? 'ネコがまた怒っている' : 'ネコが怒っている', true); } hud(); save(); return true;
+    if (c.lit) { sfx('duplicate'); say(translate('duplicate'), translate('lit'), true); } else { sfx('cat'); say(translate('empty'), was ? translate('catAgain') : translate('cat'), true); } hud(); save(); return true;
   }
   function advance() {
     if (G.miss >= MAX) {
@@ -299,7 +302,7 @@ function boot(saved) {
   // 次の家へ。いまの画面を写し取り、薄くしながら新しい家を見せる
   let tipT = 0; const tip = (t, ms = 4500) => { $('tip').textContent = t; clearTimeout(tipT); if (t) tipT = setTimeout(() => $('tip').textContent = '', ms); };
   async function go(n, clear) {
-    G.mode = 'go'; for (; ;) { try { await S.load(artOf(keyOf(n))); break; } catch { tip('絵を読みこめませんでした。通信を確認しています…', 9000); await new Promise(k => setTimeout(k, 2000)); } }
+    G.mode = 'go'; for (; ;) { try { await S.load(artOf(keyOf(n))); break; } catch { tip(translate('retry'), 9000); await new Promise(k => setTimeout(k, 2000)); } }
     const f = $('fade'), v = gl.domElement; f.width = v.width; f.height = v.height; draw(); f.getContext('2d').drawImage(v, 0, 0); f.style.transition = 'none'; f.style.opacity = 1; void f.offsetWidth; f.style.transition = ''; f.style.opacity = 0;
     // 次に入る家の番号ではなく、クリアした軒数で回復を判定する。
     const heal = clear && G.stage % 2 === 0 && G.miss > 0;
@@ -317,7 +320,7 @@ function boot(saved) {
     sfx('house');
     if (heal) sfx('heal');
     if (wind) sfx('wind', wind);
-    tip({ 2: '明るい窓をねらおう。2軒クリアごとにチャンス＋1', 3: '木をよけるように、線を曲げてなぞろう', 4: '横風に注意！ 矢印と反対にずらして投げよう', 5: '雪だるまも、線を曲げてよけよう' }[n] || ''); save();
+    tip({ 2: translate('tip2'), 3: translate('avoidTree'), 4: translate('tip4'), 5: translate('tip5') }[n] || ''); save();
   }
   $('again').onclick = () => {
     if (G.mode !== 'over') return;
@@ -332,10 +335,10 @@ function boot(saved) {
   const soundButtons = [$('snd'), $('resultSound')];
   function lab() {
     for (const button of soundButtons) {
-      button.textContent = '音 ' + (sound ? 'あり' : 'なし');
+      button.textContent = translate(sound ? 'soundOn' : 'soundOff');
       button.setAttribute('aria-pressed', sound);
     }
-    $('sens').textContent = '感度 ' + sens[sensI][0];
+    $('sens').textContent = translate('sens' + sensI);
   }
   for (const button of soundButtons) button.onclick = () => {
     sound = !sound;
@@ -349,6 +352,13 @@ function boot(saved) {
     wake(); lab(); sfx('select', sensI);
   };
   lab();
+  document.addEventListener('santa-language-change', () => {
+    lab();
+    hud();
+    zones();
+    talk();
+    $('pop').className = 'pop';
+  });
   let snap = {}; const save = () => { snap = { stage: G.stage, got: G.got, pts: G.pts, miss: G.miss, streak: G.streak, play: G.mode !== 'title' && G.miss < MAX, done: house.userData.wins.map((w, i) => w.broken ? i : -1).filter(i => i >= 0) }; }; window.claude?.hot?.snapshot(() => snap);
 
   // --- 手書きの線（指の跡と、始める前のお手本） ---

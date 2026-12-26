@@ -20,27 +20,31 @@
 <meta name="twitter:image:alt" content="雪の森の家の前で、サンタがトナカイに円盤のプレゼントを見せるゲーム画面">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preload" href="vendor/mochiy.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 <main id="game" class="wait" aria-label="12月26日のサンタのゲーム画面">
   <canvas id="view"></canvas><canvas id="fade"></canvas><canvas id="ink"></canvas>
-  <div class="hud" id="left"><span id="n">0</span><small>個とどけた</small><small id="pts">0点</small></div>
+  <div class="hud" id="left"><span id="n">0</span><small data-i18n="delivered">個とどけた</small><small id="pts">0点</small></div>
   <div class="hud" id="top"><b id="stage">1軒目</b><small id="rest"></small></div>
   <div class="hud" id="tip" role="status"></div>
-  <div class="hud" id="right"><div id="lives" role="img"></div><div id="wind"></div><div id="heal" role="status">チャンス +1</div></div>
-  <div class="hud" id="gauge" aria-hidden="true"><div id="zones"></div><div id="fill"></div><div id="mark"></div><em>強さ</em></div>
+  <div class="hud" id="right"><div id="lives" role="img"></div><div id="wind"></div><div id="heal" role="status" data-i18n="heal">チャンス +1</div></div>
+  <div class="hud" id="gauge" aria-hidden="true"><div id="zones"></div><div id="fill"></div><div id="mark"></div><em data-i18n="power">強さ</em></div>
   <div id="talk"></div>
   <div class="pop" id="pop" role="status"><b></b><span></span></div>
   <div id="title">
-    <div><h1>12月26日のサンタ</h1><p>トナカイの足がおそくて、もう26日。<br>明かりのついた窓へ、今すぐ投げこめ！</p></div>
+    <button id="language" type="button" lang="en" aria-haspopup="dialog" aria-controls="languages">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></svg>Language
+      <svg viewBox="0 0 12 8" width="11" height="8" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m1 1 5 5 5-5"/></svg>
+    </button>
+    <div><h1 data-i18n="title">12月26日のサンタ</h1><p data-i18n="intro">トナカイの足がおそくて、もう26日。<br>明かりのついた窓へ、今すぐ投げこめ！</p></div>
     <ul id="how">
-      <li><svg viewBox="0 0 44 40" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 36V8M13 16l9-9 9 9M9 36V26M35 36V26"/></svg>速さで<br>強さ</li>
-      <li><svg viewBox="0 0 44 40" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 36L8 10M7 19V9h9M22 36l14-26M28 9h9v10"/></svg>方向で<br>ねらい</li>
-      <li><svg viewBox="0 0 44 40" fill="none" stroke="#ffd166" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 36C4 26 8 12 28 9M20 3l9 6-6 9"/></svg>曲げると<br>カーブ</li>
-      <li><svg viewBox="0 0 44 40"><circle cx="22" cy="20" r="15" fill="#d4222b"/><path d="M22 5v30M7 20h30" stroke="#fff" stroke-width="5"/></svg>5回失敗で<br>おしまい</li>
+      <li><svg viewBox="0 0 44 40" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 36V8M13 16l9-9 9 9M9 36V26M35 36V26"/></svg><span data-i18n="speed">速さで<br>強さ</span></li>
+      <li><svg viewBox="0 0 44 40" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 36L8 10M7 19V9h9M22 36l14-26M28 9h9v10"/></svg><span data-i18n="aim">方向で<br>ねらい</span></li>
+      <li><svg viewBox="0 0 44 40" fill="none" stroke="#ffd166" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 36C4 26 8 12 28 9M20 3l9 6-6 9"/></svg><span data-i18n="swipeCurve">曲げると<br>カーブ</span></li>
+      <li><svg viewBox="0 0 44 40"><circle cx="22" cy="20" r="15" fill="#d4222b"/><path d="M22 5v30M7 20h30" stroke="#fff" stroke-width="5"/></svg><span data-i18n="misses">5回失敗で<br>おしまい</span></li>
     </ul>
-    <button id="start" type="button">タップでスタート</button>
+    <button id="start" type="button" data-i18n="start">タップでスタート</button>
   </div>
   <div id="tools"><button id="sens" type="button">感度 ふつう</button><button id="snd" type="button" aria-pressed="true">音 あり</button></div>
   <div id="over" role="dialog" aria-modal="true" aria-labelledby="oh">
@@ -51,36 +55,45 @@
       </div>
       <section class="resultBody">
         <div class="resultHead">
-          <h2 id="oh">今夜の配達記録</h2>
+          <h2 id="oh" data-i18n="report">今夜の配達記録</h2>
           <button id="resultSound" type="button" aria-pressed="true">音 あり</button>
         </div>
         <p id="oq"></p>
         <div id="actions">
           <button id="shareX" type="button" aria-label="Xにシェア">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-7.4 8.5L23.3 22h-6.8l-5.4-7.1L4.9 22H1.7l7.9-9L1.2 2h7l4.9 6.5zm-1.2 18h1.9L7.2 3.9H5.1z"/></svg>にシェア
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-7.4 8.5L23.3 22h-6.8l-5.4-7.1L4.9 22H1.7l7.9-9L1.2 2h7l4.9 6.5zm-1.2 18h1.9L7.2 3.9H5.1z"/></svg><span data-i18n="share">にシェア</span>
           </button>
           <a id="saveImage" download="santa-1226.jpg" hidden>
-            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 16v4h18v-4"/></svg>画像を保存
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 16v4h18v-4"/></svg><span data-i18n="save">画像を保存</span>
           </a>
         </div>
         <details id="manual">
-          <summary>画像付きで投稿するには</summary>
+          <summary data-i18n="manual">画像付きで投稿するには</summary>
           <p id="instructions">画像を長押し、または「画像を保存」で保存して、Xの投稿画面で添付してください。</p>
           <textarea id="post" readonly rows="5" aria-label="Xの投稿文"></textarea>
           <div class="postLinks">
-            <button id="copyText" type="button">投稿文をコピー</button>
-            <a id="intent" target="_blank" rel="noopener noreferrer">Xで投稿を開く ↗</a>
+            <button id="copyText" type="button" data-i18n="copy">投稿文をコピー</button>
+            <a id="intent" target="_blank" rel="noopener noreferrer" data-i18n="openX">Xで投稿を開く ↗</a>
           </div>
         </details>
         <p id="shareStatus" role="status"></p>
-        <button id="again" type="button">もう一度あそぶ</button>
-        <a id="lab" href="https://chameleonjp.com/chameleonjp_lab/">実験場でほかのゲームを探す</a>
+        <button id="again" type="button" data-i18n="again">もう一度あそぶ</button>
+        <a id="lab" href="https://chameleonjp.com/chameleonjp_lab/" data-i18n="lab">実験場でほかのゲームを探す</a>
       </section>
     </div>
   </div>
-  <div id="load"><div><p id="lt">雪をつもらせています…</p><div id="track"><div id="bar"></div></div></div></div>
+  <div id="load"><div><p id="lt" data-i18n="loading">雪をつもらせています…</p><div id="track"><div id="bar"></div></div></div></div>
 </main>
+<dialog id="languages" aria-labelledby="languageTitle">
+  <header>
+    <h2 id="languageTitle" lang="en">Language</h2>
+    <button id="closeLanguage" type="button" aria-label="閉じる">×</button>
+  </header>
+  <div id="choices"></div>
+</dialog>
 <!-- サンタの動きの元の記録：The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. -->
+<script src="js/locales.js"></script>
+<script src="js/i18n.js"></script>
 <script src="vendor/three.min.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/assets.js"></script>
@@ -88,8 +101,8 @@
 <script src="js/scene.js"></script>
 <script src="js/santa.js"></script>
 <script src="js/audio.js?v=3"></script>
-<script src="js/result.js"></script>
+<script src="js/result.js?v=2"></script>
 <script src="js/starts.js"></script>
-<script src="js/game.js?v=5"></script>
+<script src="js/game.js?v=6"></script>
 </body>
 </html>

@@ -17,7 +17,7 @@ async function check(browser) {
     const url = new URL(route.request().url());
     if (!url.href.startsWith(site)) return route.abort();
     const file = url.pathname.slice(new URL(site).pathname.length) || 'index.html';
-    if (file.endsWith('.js') && file !== 'js/result.js') {
+    if (file.endsWith('.js') && !['js/result.js', 'js/locales.js', 'js/i18n.js'].includes(file)) {
       return route.fulfill({contentType:'text/javascript', body:''});
     }
     return route.fulfill({path:path.resolve(file)});
