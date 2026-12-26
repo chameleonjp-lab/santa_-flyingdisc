@@ -143,6 +143,7 @@ function boot(saved) {
     wake();
     sfx('start');
     G.mode = 'aim';
+    window.recordSantaStart?.();
     $('title').classList.add('off');
     box.classList.remove('wait');
     save();
@@ -318,7 +319,16 @@ function boot(saved) {
     if (wind) sfx('wind', wind);
     tip({ 2: '明るい窓をねらおう。2軒クリアごとにチャンス＋1', 3: '木をよけるように、線を曲げてなぞろう', 4: '横風に注意！ 矢印と反対にずらして投げよう', 5: '雪だるまも、線を曲げてよけよう' }[n] || ''); save();
   }
-  $('again').onclick = () => { if (G.mode !== 'over') return; wake(); sfx('restart'); window.SantaResult.hide(); Object.assign(G, { got: 0, pts: 0, miss: 0, streak: 0, thrown: false }); $('mark').style.display = 'none'; go(1); };
+  $('again').onclick = () => {
+    if (G.mode !== 'over') return;
+    wake();
+    sfx('restart');
+    window.SantaResult.hide();
+    Object.assign(G, { got: 0, pts: 0, miss: 0, streak: 0, thrown: false });
+    $('mark').style.display = 'none';
+    go(1);
+    window.recordSantaStart?.();
+  };
   const soundButtons = [$('snd'), $('resultSound')];
   function lab() {
     for (const button of soundButtons) {
