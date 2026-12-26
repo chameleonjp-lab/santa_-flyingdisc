@@ -190,7 +190,7 @@ window.createSantaAudio = function () {
         || rush(t, 1800 + p * 1400, 380, 3, .38, 5);
     },
     curve: t => tone(t, 400, 1050, .48, .085),
-    wind: (t, w) => rush(t, w > 0 ? 380 : 920, w > 0 ? 920 : 380, 1.6, .22 * Math.abs(w)),
+    wind: (t, w) => rush(t, w > 0 ? 380 : 920, w > 0 ? 920 : 380, 1.6, .105 * Math.abs(w)),
     away: t => tone(t, 780, 115, .65, .14),
     snow: t => rush(t, 1700, 130, .38, .81),
     tree(t) {
@@ -251,6 +251,7 @@ window.createSantaAudio = function () {
     record: t => chime(t + .92, [587, 740, 880, 1175, 1480], .09, .2)
   };
 
+  const priority = new Set(['release', 'glass', 'delivery', 'miss', 'cat', 'over', 'record']);
   function sfx(key, value) {
     if (!active()) {
       // 初回タップの直後に resume が完了する端末でも、開始音だけ一度鳴らす。
@@ -271,7 +272,15 @@ window.createSantaAudio = function () {
         key = 'start';
       }
       // ガラス片の同時落下やボタン連打で発音数が膨らまないようにする。
-      if (voices.size >= 44 || t - recent.get(key) < (key === 'shard' ? .14 : .055)) return;
+      if (t - recent.get(key) < (key === 'shard' ? .14 : .055)) return;
+      // 破砕の合成音は最大14音。混雑時は古い音から止め、今回の結果と声を優先する。
+      if (priority.has(key)) {
+        while (voices.size > 30) {
+          const oldest = voices.values().next().value;
+          voices.delete(oldest);
+          oldest.stop();
+        }
+      } else if (voices.size > 32) return;
       recent.set(key, t);
       effects[key](t, value);
     } catch { /* 効果音の失敗はゲームの進行から切り離す */ }

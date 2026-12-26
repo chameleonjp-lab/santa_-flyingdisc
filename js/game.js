@@ -65,21 +65,21 @@ function boot(saved) {
     if (n === 1) c = { wins: [w1(-X, 1, { w: 2 }), w1(X, 1, { w: 2 })] };
     else if (n === 2) c = { wins: five([1, 0, 0, 1, 0]) };
     else if (n === 3) c = { wins: five([0, 1, 1, 0, 0]), trees: [tree(1)] };
-    // 新しいことは1軒に1つずつ：4 弱い風、5 雪だるまと屋根裏、6 木と風
-    else if (n === 4) c = { wins: five([0, 1, 1, 0, 0]), wind: 1.2 };
+    // 新しいことは1軒に1つずつ：4 横風、5 雪だるまと屋根裏、6 木と風
+    else if (n === 4) c = { wins: five([0, 1, 1, 0, 0]), wind: 3.4 };
     else if (n === 5) c = { wins: five([1, 1, 0, 0, 1]), man: man(-1) };
-    else if (n === 6) c = { wins: five([0, 1, 0, 1, 0]), trees: [tree(-1)], wind: -1.2 };
-    else {   // 7軒目から：風は少しずつ強く（最大2）。じゃま物のすぐ後ろの窓は、風と重なるとむずかしすぎるので明かりをつけない
-      const s = Math.random() < .5 ? -1 : 1, both = n >= 10 && Math.random() < .5, kind = Math.random() < .6, ts = both || kind ? [tree(s)] : [], mn = both ? man(-s) : kind ? null : man(s), max = Math.min(2, 1 + (n - 6) * .12);
+    else if (n === 6) c = { wins: five([0, 1, 0, 1, 0]), trees: [tree(-1)], wind: -3.4 };
+    else {   // 7軒目から：風は少しずつ強く（最大4.6）。じゃま物のすぐ後ろの窓は、風と重なるとむずかしすぎるので明かりをつけない
+      const s = Math.random() < .5 ? -1 : 1, both = n >= 10 && Math.random() < .5, kind = Math.random() < .6, ts = both || kind ? [tree(s)] : [], mn = both ? man(-s) : kind ? null : man(s), max = Math.min(4.6, 3.4 + (n - 6) * .15);
       const free = [0, 1, 2, 3, 4].filter(i => !(i < 2 && (both || (i ? 1 : -1) === s))).sort(() => Math.random() - .5), on = [0, 0, 0, 0, 0]; free.slice(0, Math.random() < .5 ? 2 : 3).forEach(i => on[i] = 1);
-      c = { wins: five(on), wind: (Math.random() < .5 ? -1 : 1) * (.7 + Math.random() * (max - .7)), trees: ts, man: mn };
+      c = { wins: five(on), wind: (Math.random() < .5 ? -1 : 1) * (2.8 + Math.random() * (max - 2.8)), trees: ts, man: mn };
     }
     const key = keyOf(n); c.wins.forEach((w, i) => w.kid = i + n); return Object.assign({ W: 8, key, D: window.ART['win' + key].D, wind: 0, trees: [], man: null, no: n }, c);
   };
 
   // --- 状態 ---
   const MAX = 5, G = { thrown: false, mode: 'title', stage: 1, got: 0, pts: 0, miss: 0, streak: 0, best: +store.get('sf-best') || 0, done: [] };
-  let cfg, house, props = [], shards = [], lie = null, fly = null, tl = 0, slow = 0, view = null, pose = 'idle', clock = 0, sensI = +(store.get('sf-sens') ?? 1), body = null, headOff = null, wind = 0, rank = null;
+  let cfg, house, props = [], shards = [], lie = null, fly = null, tl = 0, slow = 0, view = null, clock = 0, sensI = +(store.get('sf-sens') ?? 1), body = null, headOff = null, wind = 0, rank = null;
   const sens = [['よわめ', .72], ['ふつう', 1], ['つよめ', 1.4]]; if (!sens[sensI]) sensI = 1;
 
   const lit = () => house.userData.wins.filter(w => w.cfg.lit), left = () => lit().filter(w => !w.broken);
@@ -90,7 +90,7 @@ function boot(saved) {
     if (cfg.man) { const o = S.cut('man', cfg.man[1], cfg.man[0] < 0); o.position.x -= Math.sign(cfg.man[0]) * SIDE; o.renderOrder = 9; o.userData.man = cfg.man; o.userData.head = 1; scene.add(o); props.push(o); }
     hold = null; hush(); santa.play('idle', { fade: 0, from: 1 }); deer.play('d_idle', { fade: 0 }); scold('show', G.mode === 'title' ? 1 : .7); zones(); ready(); hud(); resize();
   }
-  function ready() { fly = null; body = null; view = null; pose = 'idle'; handK = 0; trailA = 0; path = []; blob.visible = true; if (G.mode !== 'title') G.mode = 'aim'; }
+  function ready() { fly = null; body = null; view = null; handK = 0; trailA = 0; path = []; blob.visible = true; if (G.mode !== 'title') G.mode = 'aim'; }
   // 強さの目もり：いまの家で、まっすぐ投げたときに窓の高さへ届く範囲
   function zones() {
     const rows = {}; left().forEach(w => rows[w.cfg.f] = w.cfg); const hs = []; for (let i = 0; i <= 50; i++) hs.push(F.height(i / 50));
@@ -203,6 +203,7 @@ function boot(saved) {
   // スワイプが決まると、ふりかぶって投げる動きに入り、手を離すコマで円盤が飛び出す
   function launch(L) {
     begin();
+    Object.assign(vNow, base());
     G.mode = 'throw'; G.thrown = true; hold = L; hush(); $('mark').style.display = 'block'; $('mark').style.bottom = `calc(${L.power * 100}% - 2px)`; santa.throw(release, () => sfx('swing', L.power), L.power);
   }
   function release() {
@@ -210,7 +211,7 @@ function boot(saved) {
     sfx('release', L.power);
     if (Math.abs(L.bank) > .35) sfx('curve');
     if (wind) sfx('wind', wind);
-    fly = F.launch(L.power, L.yaw, L.pitch, L.bank, L.nose); fly.power = L.power; path = [fly.p.slice()]; disc.position.set(...HAND); nv.set(...fly.n); trailA = 1; pose = 'rel'; tl = 0; handK = 1; deer.play('d_look', { fade: .16, from: .06 });
+    fly = F.launch(L.power, L.yaw, L.pitch, L.bank, L.nose); fly.power = L.power; path = [fly.p.slice()]; disc.position.set(...HAND); nv.set(...fly.n); trailA = 1; tl = 0; handK = 1; deer.play('d_look', { fade: .16, from: .06 });
   }
 
   // --- 当たり判定 ---
@@ -247,12 +248,15 @@ function boot(saved) {
   }
   function fail(a, b, snd, rebound = false) {
     sfx('impact'); sfx(snd); sfx('miss');
-    G.mode = 'after'; G.miss++; G.streak = 0; tl = 0; body = { p: fly.p, v: fly.v.map(v => v * .35), n: fly.n, floor: fly.p[2] < -cfg.D + 1 && Math.abs(fly.p[0]) < 1.1 ? .2 : .09 }; if (snd === 'away') body = null; if (rebound) body.v = fly.v.slice(); fly = null; pose = 'sad'; if (G.miss < MAX) scold('blame'); else { santa.play('sad', { fade: .2 }); later(.5, () => sulk(true)); } if (rebound) view = null; say(a, b, true); G.next = 1.75; hud(); save(); return true; }
+    G.mode = 'after'; G.miss++; G.streak = 0; tl = 0; body = { p: fly.p, v: fly.v.map(v => v * .35), n: fly.n, floor: fly.p[2] < -cfg.D + 1 && Math.abs(fly.p[0]) < 1.1 ? .2 : .09 }; if (snd === 'away') body = null; if (rebound) body.v = fly.v.slice(); fly = null; if (G.miss < MAX) scold('blame'); else { santa.play('sad', { fade: .2 }); later(.5, () => sulk(true)); } if (rebound) view = null; say(a, b, true); G.next = 1.75; hud(); save(); return true; }
   function smash(w, hx, hy, s) {
     sfx('impact');
     if (w.broken) sfx('empty');
     const c = w.cfg, was = w.broken, d = Math.hypot(hx, hy); G.mode = 'after'; tl = 0; fly = null; const ax = hx, ay = hy; hx = clamp(hx, -c.w / 2 + .3, c.w / 2 - .3); hy = clamp(hy, -c.h / 2 + .2, c.h / 2 - .2);
-    body = { p: [c.x + ax, c.y + ay, -cfg.D - .1], v: s.v.map(v => v * .3), n: s.n, floor: c.y - c.h / 2 - .02, room: w }; const q = cfg.D + 5.6, a = vw / vh; view = calm ? null : { x: c.x / q, y: (c.y - 2.75) / q, h: Math.max(.2, .2 / a) };
+    body = { p: [c.x + ax, c.y + ay, -cfg.D - .1], v: s.v.map(v => v * .3), n: s.n, floor: c.y - c.h / 2 - .02, room: w };
+    const delivered = c.lit && !was;
+    const q = cfg.D + 5.6, a = vw / vh;
+    view = calm || delivered ? null : { x: c.x / q, y: (c.y - 2.75) / q, h: Math.max(.2, .2 / a) };
     if (!was) {
       w.broken = true; w.pane.visible = false; slow = calm ? 0 : .42; sfx('glass'); sfx('jump'); deer.play('d_jump', { fade: .06 });
       S.gu.w.value.set(1, .6, .28).multiplyScalar(c.lit ? 1 : .02);
@@ -260,17 +264,17 @@ function boot(saved) {
       emit(c.x + hx, c.y + hy, -cfg.D + .05, 70, { v: 2, up: .6, vz: 1, s: .012, life: 1, g: 8, c: c.lit ? [[1.6, 1.2, .7], [.8, .9, 1]] : [[.5, .6, .8]] });
     }
     w.folk.visible = true; w.pop = 0; w.mad = !c.lit;
-    if (c.lit && !was) {
+    if (delivered) {
       const a = path[0], e = [c.x + hx, 0, -cfg.D]; let dev = 0; path.forEach(p => { const k = (p[2] - a[2]) / (e[2] - a[2]); dev = Math.max(dev, Math.abs(p[0] - lerp(a[0], e[0], k))); });
       const cv = dev > .7 ? Math.round(clamp(dev * 40, 20, 100) / 10) * 10 : 0, ct = d < .32 ? 50 : 0, st = Math.min(G.streak, 5) * 10, p = 100 + cv + ct + st, note = []; G.streak++; G.got++; G.pts += p; if (cv) note.push('カーブ +' + cv); if (ct) note.push('まんなか +50'); if (st) note.push('れんぞく +' + st);
-      say('とどいた！', '+' + p + '点' + (note.length ? '（' + note.join('・') + '）' : '')); pose = 'cheer'; santa.play('cheer', { fade: .2 }); later(1.9, () => sulk(false)); sfx('delivery');
+      say('とどいた！', '+' + p + '点' + (note.length ? '（' + note.join('・') + '）' : '')); santa.play('cheer', { fade: .2 }); later(1.9, () => sulk(false)); sfx('delivery');
       if (ct) sfx('center');
       if (cv) sfx('bend');
       if (st) sfx('streak', st / 10);
       if (!left().length) sfx('clear');
       G.next = 2.3; zones(); hud(); save(); return true;
     }
-    G.miss++; G.streak = 0; pose = 'sad'; santa.play('sad', { fade: .2 }); later(1.7, () => sulk(true)); later(4.1, () => sulk(false)); G.next = 2.1; sfx('miss', !c.lit);
+    G.miss++; G.streak = 0; santa.play('sad', { fade: .2 }); later(1.7, () => sulk(true)); later(4.1, () => sulk(false)); G.next = 2.1; sfx('miss', !c.lit);
     if (c.lit) { sfx('duplicate'); say('もうとどけた部屋', '明かりの残る窓をねらおう', true); } else { sfx('cat'); say('るすの部屋だった', was ? 'ネコがまた怒っている' : 'ネコが怒っている', true); } hud(); save(); return true;
   }
   function advance() {
@@ -282,7 +286,23 @@ function boot(saved) {
   async function go(n, clear) {
     G.mode = 'go'; for (; ;) { try { await S.load(artOf(keyOf(n))); break; } catch { tip('絵を読みこめませんでした。通信を確認しています…', 9000); await new Promise(k => setTimeout(k, 2000)); } }
     const f = $('fade'), v = gl.domElement; f.width = v.width; f.height = v.height; draw(); f.getContext('2d').drawImage(v, 0, 0); f.style.transition = 'none'; f.style.opacity = 1; void f.offsetWidth; f.style.transition = ''; f.style.opacity = 0;
-    const heal = clear && G.miss > 0; if (heal) G.miss--; $('heal').className = ''; G.stage = n; build(); if (heal) { $('lives').children[MAX - 1 - G.miss].classList.add('back'); $('heal').className = ''; void $('heal').offsetWidth; $('heal').className = 'on'; } Object.assign(vNow, base()); G.mode = 'aim'; sfx('house'); if (heal) sfx('heal'); if (wind) sfx('wind', wind); tip({ 2: '明かりのついた窓だけをねらおう', 3: '木をよけるように、線を曲げてなぞろう', 4: '弱い風がふいてきた。矢印と反対へ、少しずらそう', 5: '雪だるまも、線を曲げてよけよう' }[n] || ''); save();
+    // 次に入る家の番号ではなく、クリアした軒数で回復を判定する。
+    const heal = clear && G.stage % 2 === 0 && G.miss > 0;
+    if (heal) G.miss--;
+    $('heal').className = '';
+    G.stage = n;
+    build();
+    if (heal) {
+      $('lives').children[MAX - 1 - G.miss].classList.add('back');
+      void $('heal').offsetWidth;
+      $('heal').className = 'on';
+    }
+    Object.assign(vNow, base());
+    G.mode = 'aim';
+    sfx('house');
+    if (heal) sfx('heal');
+    if (wind) sfx('wind', wind);
+    tip({ 2: '明るい窓をねらおう。2軒クリアごとにチャンス＋1', 3: '木をよけるように、線を曲げてなぞろう', 4: '横風に注意！ 矢印と反対にずらして投げよう', 5: '雪だるまも、線を曲げてよけよう' }[n] || ''); save();
   }
   $('again').onclick = () => { if (G.mode !== 'over') return; wake(); sfx('restart'); $('over').classList.remove('on'); Object.assign(G, { got: 0, pts: 0, miss: 0, streak: 0, thrown: false }); $('mark').style.display = 'none'; go(1); };
   const soundButtons = [$('snd'), $('resultSound')];
@@ -362,9 +382,16 @@ function boot(saved) {
     for (let i = 0; i < N; i++) { const k = i * 3; sp[k + 1] -= dt * (.6 + (i % 7) * .09); sp[k] += dt * (wind * .6 + Math.sin(clock + i) * .2); if (sp[k + 1] < -.3) sp[k + 1] = 13.7; if (sp[k] > 17) sp[k] -= 34; if (sp[k] < -17) sp[k] += 34; } snow.mesh.geometry.attributes.position.needsUpdate = true;
     // 窓に寄る間は、手前で窓を隠す木や雪だるまを透かす
     for (const o of props) { const q = o.userData.tree || o.userData.man && [o.userData.man[0], o.userData.man[1]], m = o.material.uniforms.o; if (!q) continue; const hide = view && tl < 1.75 && Math.abs(q[0] / (5.6 - q[1]) - view.x) < .16 && view.y < .12; m.value = lerp(m.value, hide ? .1 : 1, 1 - Math.exp(-dt0 * 8)); }
-    // カメラ
-    const b = { ...base() }; /* 飛んでいる間は動かさない（なぞった線と見くらべられるように） */ if (!fly && view && tl < 1.75) Object.assign(b, view); else if (!calm && G.mode === 'after' && !view && !body?.room) b.h *= .93; if (pose === 'cheer' && (!view || tl >= 1.75)) b.x += .035;
-    const k = 1 - Math.exp(-dt0 * (view ? 5 : 5.5)); for (const c of ['x', 'y', 'h']) vNow[c] = lerp(vNow[c], b[c], k); const sh = calm ? 0 : .0016 * vNow.h; frameTo({ x: vNow.x + sh * (Math.sin(clock * .9) + .5 * Math.sin(clock * 2.3)), y: vNow.y + sh * Math.sin(clock * 1.3 + 1), h: vNow.h * (calm ? 1 : .994) });
+    // 投球から成功演出の終わりまでは、ねらったときの画角を保つ。
+    const b = { ...base() };
+    if (!fly && view && tl < 1.75) Object.assign(b, view);
+    else if (!calm && G.mode === 'after' && !view && !body?.room) b.h *= .93;
+    const k = 1 - Math.exp(-dt0 * (view ? 5 : 5.5));
+    for (const c of ['x', 'y', 'h']) vNow[c] = lerp(vNow[c], b[c], k);
+    if (!calm && G.mode === 'title') {
+      const sh = .0016 * vNow.h;
+      frameTo({ x: vNow.x + sh * (Math.sin(clock * .9) + .5 * Math.sin(clock * 2.3)), y: vNow.y + sh * Math.sin(clock * 1.3 + 1), h: vNow.h * .994 });
+    } else frameTo(vNow);
     drawInk(dt0);
   }
   // 重い端末では、描く細かさを自動で下げる
