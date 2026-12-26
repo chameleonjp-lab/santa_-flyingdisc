@@ -2,7 +2,7 @@
 const { chromium, webkit } = require('playwright');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const site = 'https://chameleonjp.com/santa_-flyingdisc/';
+const site = 'https://chameleonjp.com/santa_flyingdisc/';
 
 async function check(browser) {
   const page = await browser.newPage();
@@ -25,9 +25,11 @@ async function check(browser) {
       }`});
   });
   await page.addInitScript(() => {window.receipts = [];window.accept = false;});
-  await page.goto('http://localhost/santa_-flyingdisc/');
+  await page.goto('http://localhost/santa_flyingdisc/');
   await page.evaluate(() => recordSantaStart());
   await page.goto('https://chameleonjp.com/elsewhere/');
+  await page.evaluate(() => recordSantaStart());
+  await page.goto('https://chameleonjp.com/santa_-flyingdisc/');
   await page.evaluate(() => recordSantaStart());
   assert.equal(attempts, 0);
   await page.goto(site);

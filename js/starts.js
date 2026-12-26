@@ -1,13 +1,15 @@
 {
 // 実験場の共通キューが引き取るまで、同じ開始IDを保管する。
+// 公開パスを変更しても既存の計測IDと未送信の開始記録は引き継ぐ。
 const slug = 'santa_-flyingdisc';
+const path = '/santa_flyingdisc/';
 const prefix = slug + ':pending-start:1:';
-const sender = '/chameleonjp_lab/play-start.js?v=17f465f2fe35';
+const sender = '/chameleonjp_lab/play-start.js?v=94bd501c11a6';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function setupStarts(w, load = url => import(url)) {
   if (w.location.origin !== 'https://chameleonjp.com' ||
-      !['/' + slug + '/', '/' + slug + '/index.html'].includes(w.location.pathname)) return () => {};
+      ![path, path + 'index.html'].includes(w.location.pathname)) return () => {};
 
   const pending = new Map();
   let record, busy = false, timer, attempt = 0;

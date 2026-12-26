@@ -15,7 +15,7 @@ async function check(browser) {
       requests++;
       if (failMusic) return route.fulfill({status: 503});
     }
-    const file = url.pathname.replace(/^\/santa_-flyingdisc\//, '') || 'index.html';
+    const file = url.pathname.replace(/^\/santa_flyingdisc\//, '') || 'index.html';
     if (!/^(index\.html|(js|css|assets|vendor)\/[\w./-]+)$/.test(file) || file.includes('..')) return route.abort();
     return route.fulfill({path: path.resolve(file)});
   });
@@ -87,7 +87,7 @@ async function check(browser) {
       get() { return this.onStart; }
     });
   });
-  await page.goto('http://localhost/santa_-flyingdisc/');
+  await page.goto('http://localhost/santa_flyingdisc/');
   await ready();
   assert.equal(await page.evaluate(() => starts), 0);
   assert.equal(requests, 0);
