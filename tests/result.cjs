@@ -8,7 +8,7 @@ const title = '12月26日のサンタ';
 async function check(browser) {
   const page = await browser.newPage({
     viewport: {width:320, height:568}, hasTouch:true, reducedMotion:'reduce',
-    userAgent:'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 Twitter for iPhone'
+    userAgent:'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1'
   });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -49,7 +49,7 @@ async function check(browser) {
       }}}
     });
   });
-  const ready = () => page.waitForSelector('#shareX:enabled', {timeout:5000});
+  const ready = () => page.waitForSelector('#shareX[aria-disabled="false"]', {timeout:5000});
   const score = {pts:1250, got:9, stage:5, best:1250};
   await page.evaluate(score => SantaResult.show(score, true), score);
   await ready();
@@ -69,7 +69,7 @@ async function check(browser) {
   const text = await page.inputValue('#post');
   assert.equal(intent.searchParams.get('text'), text);
   assert.equal(text, '1,250点！ プレゼントを9個とどけて、5軒目まで到達！\n#' + title + '\n' + site);
-  assert.equal(await page.getAttribute('#intent','target'), '_self');
+  assert.equal(await page.getAttribute('#intent','target'), '_blank');
   await page.tap('#copyText');
   assert.equal(await page.evaluate(() => document.querySelector('#post').selectionEnd), text.length);
   await page.evaluate(() => window.allowCopy = true);

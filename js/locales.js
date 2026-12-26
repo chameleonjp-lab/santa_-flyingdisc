@@ -102,7 +102,10 @@ window.SantaLocales = {
     "manualShare": "直接共有できないため、保存した画像をXで添付してください。",
     "copied": "投稿文をコピーしました。",
     "holdText": "選択した投稿文を長押ししてコピーしてください。",
-    "holdImage": "保存できないときは画像を長押ししてください。"
+    "holdImage": "保存できないときは画像を長押ししてください。",
+    "xPaste": "タップで画像をコピーしてXを開きます。投稿欄を長押しして「ペースト」を選んでください。",
+    "xRetry": "コピーできませんでした。画像を保存し、もう一度「Xにシェア」を押して添付してください。",
+    "xCopied": "画像をコピーしました。Xが開かない場合はもう一度「Xにシェア」を押してください。"
   },
   "en": {
     "title": "Santa on December 26",
@@ -206,7 +209,10 @@ window.SantaLocales = {
     "manualShare": "Direct sharing is unavailable. Attach the saved image on X.",
     "copied": "Text copied.",
     "holdText": "Press and hold the selected text to copy it.",
-    "holdImage": "If saving fails, press and hold the image."
+    "holdImage": "If saving fails, press and hold the image.",
+    "xPaste": "Tap to copy the image and open X. Press and hold in the post field, then paste.",
+    "xRetry": "Couldn’t copy. Save the image, tap Share on X again and attach it.",
+    "xCopied": "Image copied. If X didn’t open, tap Share on X again."
   },
   "es": {
     "title": "Papá Noel el 26 de diciembre",
@@ -310,7 +316,10 @@ window.SantaLocales = {
     "manualShare": "No se puede compartir directamente. Adjunta la imagen guardada en X.",
     "copied": "Texto copiado.",
     "holdText": "Mantén pulsado el texto seleccionado para copiarlo.",
-    "holdImage": "Si no se guarda, mantén pulsada la imagen."
+    "holdImage": "Si no se guarda, mantén pulsada la imagen.",
+    "xPaste": "Toca para copiar la imagen y abrir X. Mantén pulsado el campo de texto y pega la imagen.",
+    "xRetry": "No se pudo copiar. Guarda la imagen, toca de nuevo Compartir en X y adjúntala.",
+    "xCopied": "Imagen copiada. Si X no se abre, vuelve a tocar Compartir en X."
   },
   "pt-BR": {
     "title": "Papai Noel em 26 de dezembro",
@@ -414,7 +423,10 @@ window.SantaLocales = {
     "manualShare": "Não dá para compartilhar direto. Anexe a imagem salva no X.",
     "copied": "Texto copiado.",
     "holdText": "Toque e segure o texto selecionado para copiá-lo.",
-    "holdImage": "Se não salvar, toque e segure a imagem."
+    "holdImage": "Se não salvar, toque e segure a imagem.",
+    "xPaste": "Toque para copiar a imagem e abrir o X. Pressione o campo do post e cole.",
+    "xRetry": "Não foi possível copiar. Salve a imagem, toque em Compartilhar no X de novo e anexe a imagem.",
+    "xCopied": "Imagem copiada. Se o X não abrir, toque em Compartilhar no X de novo."
   },
   "zh-Hans": {
     "title": "12月26日的圣诞老人",
@@ -518,7 +530,10 @@ window.SantaLocales = {
     "manualShare": "无法直接分享，请在X添加已保存的图片。",
     "copied": "文案已复制。",
     "holdText": "长按选中的文字即可复制。",
-    "holdImage": "如无法保存，请长按图片。"
+    "holdImage": "如无法保存，请长按图片。",
+    "xPaste": "点击分享将复制图片并打开X。长按发帖输入框，选择粘贴。",
+    "xRetry": "复制失败。请保存图片，再次点击分享到X并添加图片。",
+    "xCopied": "图片已复制。若未打开X，请再次点击分享到X。"
   },
   "fr": {
     "title": "Le Père Noël du 26 décembre",
@@ -622,7 +637,10 @@ window.SantaLocales = {
     "manualShare": "Partage direct indisponible. Joins l’image enregistrée sur X.",
     "copied": "Texte copié.",
     "holdText": "Appuie longuement sur le texte sélectionné pour le copier.",
-    "holdImage": "Si l’enregistrement échoue, appuie longuement sur l’image."
+    "holdImage": "Si l’enregistrement échoue, appuie longuement sur l’image.",
+    "xPaste": "Appuie pour copier l’image et ouvrir X. Fais un appui long dans le post et colle l’image.",
+    "xRetry": "Copie impossible. Enregistre l’image, appuie encore sur Partager sur X et joins-la.",
+    "xCopied": "Image copiée. Si X ne s’ouvre pas, rappuie sur Partager sur X."
   },
   "de": {
     "title": "Der Weihnachtsmann am 26. Dezember",
@@ -726,7 +744,10 @@ window.SantaLocales = {
     "manualShare": "Direktes Teilen nicht möglich. Hänge das gespeicherte Bild in X an.",
     "copied": "Text kopiert.",
     "holdText": "Halte den markierten Text gedrückt, um ihn zu kopieren.",
-    "holdImage": "Falls das Speichern fehlschlägt, halte das Bild gedrückt."
+    "holdImage": "Falls das Speichern fehlschlägt, halte das Bild gedrückt.",
+    "xPaste": "Tippe zum Kopieren und Öffnen von X. Halte das Textfeld gedrückt und füge das Bild ein.",
+    "xRetry": "Kopieren fehlgeschlagen. Speichere das Bild, tippe erneut auf „Auf X teilen“ und hänge es an.",
+    "xCopied": "Bild kopiert. Falls X nicht geöffnet wurde, tippe erneut auf „Auf X teilen“."
   },
   "ko": {
     "title": "12월 26일의 산타",
@@ -830,7 +851,10 @@ window.SantaLocales = {
     "manualShare": "직접 공유할 수 없어요. 저장한 이미지를 X에 첨부하세요.",
     "copied": "복사했어요.",
     "holdText": "선택한 글을 길게 눌러 복사하세요.",
-    "holdImage": "저장되지 않으면 이미지를 길게 누르세요."
+    "holdImage": "저장되지 않으면 이미지를 길게 누르세요.",
+    "xPaste": "공유를 누르면 이미지가 복사되고 X가 열려요. 입력란을 길게 눌러 붙여넣으세요.",
+    "xRetry": "복사하지 못했어요. 이미지를 저장한 뒤 X에 공유를 다시 누르고 첨부하세요.",
+    "xCopied": "이미지를 복사했어요. X가 열리지 않으면 X에 공유를 다시 누르세요."
   },
   "ru": {
     "title": "Санта 26 декабря",
@@ -934,7 +958,10 @@ window.SantaLocales = {
     "manualShare": "Прямая отправка недоступна. Прикрепи сохранённое фото в X.",
     "copied": "Текст скопирован.",
     "holdText": "Зажми выделенный текст, чтобы скопировать его.",
-    "holdImage": "Если не сохраняется, зажми картинку."
+    "holdImage": "Если не сохраняется, зажми картинку.",
+    "xPaste": "Нажми, чтобы скопировать фото и открыть X. Зажми поле поста и выбери «Вставить».",
+    "xRetry": "Не удалось скопировать. Сохрани фото, снова нажми «Поделиться в X» и прикрепи его.",
+    "xCopied": "Фото скопировано. Если X не открылся, нажми «Поделиться в X» ещё раз."
   },
   "it": {
     "title": "Babbo Natale il 26 dicembre",
@@ -1038,7 +1065,10 @@ window.SantaLocales = {
     "manualShare": "Condivisione diretta non disponibile. Allega l’immagine salvata su X.",
     "copied": "Testo copiato.",
     "holdText": "Tieni premuto il testo selezionato per copiarlo.",
-    "holdImage": "Se il salvataggio non riesce, tieni premuta l’immagine."
+    "holdImage": "Se il salvataggio non riesce, tieni premuta l’immagine.",
+    "xPaste": "Tocca per copiare l’immagine e aprire X. Tieni premuto nel post e incolla.",
+    "xRetry": "Copia non riuscita. Salva l’immagine, tocca di nuovo Condividi su X e allegala.",
+    "xCopied": "Immagine copiata. Se X non si apre, tocca di nuovo Condividi su X."
   },
   "zh-Hant": {
     "title": "12月26日的聖誕老人",
@@ -1142,7 +1172,10 @@ window.SantaLocales = {
     "manualShare": "無法直接分享，請在X附上已儲存的圖片。",
     "copied": "已複製貼文。",
     "holdText": "長按選取的文字即可複製。",
-    "holdImage": "如無法儲存，請長按圖片。"
+    "holdImage": "如無法儲存，請長按圖片。",
+    "xPaste": "點選分享即可複製圖片並開啟X。長按貼文輸入欄，選擇貼上。",
+    "xRetry": "無法複製。請儲存圖片，再點一次分享到X並附上圖片。",
+    "xCopied": "已複製圖片。如果X沒有開啟，請再點一次分享到X。"
   },
   "id": {
     "title": "Sinterklas pada 26 Desember",
@@ -1246,7 +1279,10 @@ window.SantaLocales = {
     "manualShare": "Tak bisa berbagi langsung. Lampirkan gambar yang disimpan di X.",
     "copied": "Teks disalin.",
     "holdText": "Tekan lama teks yang dipilih untuk menyalinnya.",
-    "holdImage": "Jika gagal menyimpan, tekan lama gambar."
+    "holdImage": "Jika gagal menyimpan, tekan lama gambar.",
+    "xPaste": "Ketuk untuk menyalin gambar dan membuka X. Tekan lama kolom postingan dan tempel.",
+    "xRetry": "Gagal menyalin. Simpan gambar, ketuk lagi Bagikan di X, lalu lampirkan gambar.",
+    "xCopied": "Gambar disalin. Jika X tidak terbuka, ketuk Bagikan di X lagi."
   },
   "tr": {
     "title": "26 Aralık'ta Noel Baba",
@@ -1350,7 +1386,10 @@ window.SantaLocales = {
     "manualShare": "Doğrudan paylaşılamıyor. Kaydettiğin görseli X’te ekle.",
     "copied": "Metin kopyalandı.",
     "holdText": "Kopyalamak için seçili metne basılı tut.",
-    "holdImage": "Kaydedemezsen görsele basılı tut."
+    "holdImage": "Kaydedemezsen görsele basılı tut.",
+    "xPaste": "Görseli kopyalayıp X’i açmak için dokun. Gönderi alanına basılı tutup yapıştır.",
+    "xRetry": "Kopyalanamadı. Görseli kaydet, X’te paylaş’a tekrar dokun ve görseli ekle.",
+    "xCopied": "Görsel kopyalandı. X açılmadıysa X’te paylaş’a tekrar dokun."
   },
   "vi": {
     "title": "Ông già Noel ngày 26 tháng 12",
@@ -1454,7 +1493,10 @@ window.SantaLocales = {
     "manualShare": "Không thể chia sẻ trực tiếp. Đính kèm ảnh đã lưu trên X.",
     "copied": "Đã sao chép.",
     "holdText": "Nhấn giữ phần đã chọn để sao chép.",
-    "holdImage": "Nếu không lưu được, hãy nhấn giữ ảnh."
+    "holdImage": "Nếu không lưu được, hãy nhấn giữ ảnh.",
+    "xPaste": "Chạm để sao chép ảnh và mở X. Nhấn giữ ô bài đăng rồi dán ảnh.",
+    "xRetry": "Không sao chép được. Lưu ảnh, chạm lại vào Chia sẻ lên X rồi đính kèm ảnh.",
+    "xCopied": "Đã sao chép ảnh. Nếu X chưa mở, chạm lại vào Chia sẻ lên X."
   },
   "th": {
     "title": "ซานต้าในวันที่ 26 ธันวาคม",
@@ -1558,6 +1600,9 @@ window.SantaLocales = {
     "manualShare": "แชร์โดยตรงไม่ได้ โปรดแนบรูปที่บันทึกไว้บน X",
     "copied": "คัดลอกแล้ว",
     "holdText": "กดข้อความที่เลือกค้างไว้เพื่อคัดลอก",
-    "holdImage": "หากบันทึกไม่ได้ ให้กดรูปค้างไว้"
+    "holdImage": "หากบันทึกไม่ได้ ให้กดรูปค้างไว้",
+    "xPaste": "แตะเพื่อคัดลอกรูปและเปิด X กดช่องเขียนโพสต์ค้างไว้แล้วเลือกวาง",
+    "xRetry": "คัดลอกไม่ได้ บันทึกรูปแล้วแตะแชร์บน X อีกครั้งเพื่อแนบรูป",
+    "xCopied": "คัดลอกรูปแล้ว หาก X ไม่เปิด ให้แตะแชร์บน X อีกครั้ง"
   }
 };
