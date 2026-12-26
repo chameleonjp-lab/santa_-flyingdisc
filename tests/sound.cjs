@@ -1,5 +1,4 @@
 // Run from the repository root with Playwright installed.
-// THREE_PATH can point to a local copy of the exact script from index.html.
 const { chromium, webkit } = require('playwright');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -11,16 +10,13 @@ async function check(browser) {
   let requests = 0, failMusic = false;
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
-    if (url.hostname === 'cdn.jsdelivr.net') {
-      return process.env.THREE_PATH ? route.fulfill({ path: process.env.THREE_PATH }) : route.continue();
-    }
     if (url.hostname !== 'localhost') return route.abort();
     if (url.pathname.endsWith('/snow-swing.mp3')) {
       requests++;
       if (failMusic) return route.fulfill({status: 503});
     }
     const file = url.pathname.replace(/^\/santa_-flyingdisc\//, '') || 'index.html';
-    if (!/^(index\.html|(js|css|assets)\/[\w./-]+)$/.test(file) || file.includes('..')) return route.abort();
+    if (!/^(index\.html|(js|css|assets|vendor)\/[\w./-]+)$/.test(file) || file.includes('..')) return route.abort();
     return route.fulfill({path: path.resolve(file)});
   });
   await page.addInitScript(() => {
@@ -197,6 +193,12 @@ async function check(browser) {
   await hit([0,2], 'wall');
   await hit([0,2], 'wall');
   await hit([8,6,-22], 'away', 'over', 'record');
+  await page.waitForSelector('#scoreImage', {timeout:5000});
+  assert(await page.evaluate(() => {
+    const image = document.getElementById('scoreImage');
+    return image.naturalWidth === 1448 && image.alt.includes(__game.G.pts.toLocaleString('ja-JP') + '点') &&
+      image.dispatchEvent(new MouseEvent('contextmenu', {bubbles:true,cancelable:true}));
+  }));
   for (const name of ['glass', 'disc', 'cat', 'laugh', 'angry']) {
     assert(await page.evaluate(name => played.includes(name + '.mp3'), name), 'missing sample ' + name);
   }
@@ -205,6 +207,7 @@ async function check(browser) {
   assert.equal(await page.evaluate(() => tracks.size), 0);
   await page.click('#again');
   await page.waitForFunction(() => __game.G.mode === 'aim' && !__game.G.miss);
+  assert.equal(await page.getAttribute('#scoreImage','src'), null);
   await page.reload();
   await ready();
   assert.equal(await page.getAttribute('#snd','aria-pressed'), 'false');
