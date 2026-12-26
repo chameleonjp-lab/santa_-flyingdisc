@@ -7,7 +7,7 @@
 <meta name="claude:search" content="窓割りサンタ：足のおそいトナカイのせいで25日に配れなかったプレゼントを、怒ったサンタがトナカイに見せつけながら家の窓へ投げこむブラウザゲーム。フリスビー型のプレゼントをスワイプで投げる。速さで強さ、方向でねらい、曲げるとカーブ。5回失敗で終了。実写のような雪の森とサンタとトナカイ。Santa scolds slow reindeer, frisbee present throwing, window smash, flick physics game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700&display=swap">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
 <main id="game" class="wait" aria-label="窓割りサンタのゲーム画面">
@@ -27,6 +27,7 @@
       <li><svg viewBox="0 0 44 40" fill="none" stroke="#ffd166" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 36C4 26 8 12 28 9M20 3l9 6-6 9"/></svg>曲げると<br>カーブ</li>
       <li><svg viewBox="0 0 44 40"><circle cx="22" cy="20" r="15" fill="#d4222b"/><path d="M22 5v30M7 20h30" stroke="#fff" stroke-width="5"/></svg>5回失敗で<br>おしまい</li>
     </ul>
+    <button id="start" type="button">タップでスタート</button>
   </div>
   <div id="tools"><button id="sens" type="button">感度 ふつう</button><button id="snd" type="button" aria-pressed="true">音 あり</button></div>
   <div id="over" role="dialog" aria-labelledby="oh"><div class="card"><h2 id="oh">今夜はここまで</h2><p id="oq"></p><div class="big" id="on">0</div><p>個のおくれたプレゼントをとどけました</p><p id="op"></p><p id="ob"></p><div id="resultTools"><button id="again" type="button">もう一度あそぶ</button><button id="resultSound" type="button" aria-pressed="true">音 あり</button></div></div></div>
@@ -39,7 +40,7 @@
 <script src="js/gift.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/santa.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/game.js"></script>
+<script src="js/audio.js?v=2"></script>
+<script src="js/game.js?v=2"></script>
 </body>
 </html>

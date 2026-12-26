@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 
 async function check(browser) {
-  const page = await browser.newPage({ viewport: { width: 402, height: 700 } });
+  const page = await browser.newPage({ viewport: { width: 402, height: 700 }, hasTouch: true });
   const errors = [];
   page.on('pageerror', e => { console.error(e); errors.push(e.message); });
   let requests = 0, failMusic = false;
@@ -15,7 +15,7 @@ async function check(browser) {
       return process.env.THREE_PATH ? route.fulfill({ path: process.env.THREE_PATH }) : route.continue();
     }
     if (url.hostname !== 'localhost') return route.abort();
-    if (url.pathname.endsWith('.mp3')) {
+    if (url.pathname.endsWith('/snow-swing.mp3')) {
       requests++;
       if (failMusic) return route.fulfill({status: 503});
     }
@@ -25,6 +25,36 @@ async function check(browser) {
   });
   await page.addInitScript(() => {
     window.cues = [];
+    window.played = [];
+    const files = new WeakMap();
+    const read = Response.prototype.arrayBuffer;
+    Response.prototype.arrayBuffer = async function () {
+      const data = await read.call(this);
+      files.set(data, this.url.split('/').pop());
+      return data;
+    };
+    // Sample the real output before the destination, not just the play calls.
+    const Context = window.AudioContext || window.webkitAudioContext;
+    window.AudioContext = class extends Context {
+      async decodeAudioData(bytes) {
+        const buffer = await super.decodeAudioData(bytes);
+        files.set(buffer, files.get(bytes));
+        return buffer;
+      }
+      createGain() {
+        const gain = super.createGain();
+        if (!window.meter) {
+          window.meter = this.createAnalyser();
+          gain.connect(meter);
+        }
+        return gain;
+      }
+    };
+    window.peak = () => {
+      const data = new Float32Array(meter.fftSize);
+      meter.getFloatTimeDomainData(data);
+      return Math.max(...data.map(Math.abs));
+    };
     window.tracks = new Set();
     window.notes = 0;
     window.melodies = 0;
@@ -32,6 +62,7 @@ async function check(browser) {
     const start = proto.start, stop = proto.stop;
     proto.start = function (...args) {
       start.apply(this, args);
+      if (files.has(this.buffer)) played.push(files.get(this.buffer));
       if (this.loop && this.buffer.duration > 40) {
         tracks.add(this);
         window.melodies++;
@@ -56,8 +87,15 @@ async function check(browser) {
   await page.goto('http://localhost/santa_-flyingdisc/');
   await ready();
   assert.equal(requests, 0);
-  await page.mouse.click(100, 305);
+  await page.touchscreen.tap(100, 305);
+  assert.equal(await page.evaluate(() => __game.G.mode), 'aim');
+  assert.equal(await page.evaluate(() => __game.G.thrown), false);
+  assert.equal(await page.evaluate(() => cues.filter(k => k === 'start').length), 1);
+  assert.equal(await page.evaluate(() => cues.includes('cancel')), false);
   await page.waitForFunction(() => tracks.size === 1, null, {timeout:8000});
+  // Let the start cue decay. A single tap must leave the music playing.
+  await page.waitForTimeout(750);
+  await page.waitForFunction(() => peak() > .002, null, {timeout:4000});
   await page.evaluate(() => {
     for (let i = 0; i < 50; i++) document.getElementById('snd').click();
     window.dispatchEvent(new Event('pagehide'));
@@ -134,6 +172,9 @@ async function check(browser) {
   await hit([0,2], 'wall');
   await hit([0,2], 'wall');
   await hit([8,6,-22], 'away', 'over', 'record');
+  for (const name of ['glass', 'disc', 'cat', 'laugh', 'angry']) {
+    assert(await page.evaluate(name => played.includes(name + '.mp3'), name), 'missing sample ' + name);
+  }
   await page.setViewportSize({width:700,height:320});
   await page.click('#resultSound');
   assert.equal(await page.evaluate(() => tracks.size), 0);
@@ -142,7 +183,9 @@ async function check(browser) {
   await page.reload();
   await ready();
   assert.equal(await page.getAttribute('#snd','aria-pressed'), 'false');
-  await page.mouse.click(55, 140);
+  await page.tap('#start');
+  assert.equal(await page.evaluate(() => __game.G.mode), 'aim');
+  assert.equal(await page.evaluate(() => !!window.meter), false);
   assert.equal(requests, 1);
   failMusic = true;
   await page.click('#snd');
@@ -150,6 +193,13 @@ async function check(browser) {
   await page.waitForFunction(() => notes > 0, null, {timeout:3000});
   assert.equal(requests, 2);
   assert.equal(await page.evaluate(() => tracks.size), 0);
+  failMusic = false;
+  await page.reload();
+  await ready();
+  await page.tap('#start');
+  await page.waitForFunction(() => tracks.size === 1 && peak() > .002);
+  assert.equal(await page.evaluate(() => __game.G.mode), 'aim');
+  assert.equal(await page.evaluate(() => melodies), 1);
   await page.addInitScript(() => {
     window.AudioContext = class { constructor() { throw Error('no audio device'); } };
     Object.defineProperty(window, 'localStorage', {get() { throw Error('storage disabled'); }});
