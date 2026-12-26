@@ -19,6 +19,10 @@
 
 ## 動作確認
 
-手元で遊ぶ場合は静的HTTPサーバーでルートを配信してください。PlaywrightとChromium・WebKitがある環境で `node tests/sound.cjs` と `node tests/result.cjs` を実行できます。共有先はテスト用の処理に差し替え、Xには送信しません。
+手元で遊ぶ場合は静的HTTPサーバーでルートを配信してください。PlaywrightとChromium・WebKitがある環境で `node tests/sound.cjs`、`node tests/starts.cjs`、 `node tests/result.cjs` を実行できます。共有先はテスト用の処理に差し替え、Xには送信しません。
 
 作品のPagesは使用しません。公開は `chameleonjp-home-pages` 側でマージ済みのコミットと配信対象のファイルを指定して行います。
+
+## 実験場のプレイ回数
+
+正規URLでの最初のタップ、スタートボタン、直接スワイプのいずれかで1回、「もう一度あそぶ」で新たに1回を記録します。閲覧や音の切り替え、投げるたびの操作、次の家への移動、スコア共有は含めません。通信できない場合は同じ開始IDと時刻で共通キューへの引き渡しを再試行します。スコアや画像は集計に送信しません。

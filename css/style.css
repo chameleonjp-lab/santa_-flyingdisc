@@ -102,6 +102,7 @@ h1{font-size:clamp(26px,8.4vw,76px);color:#fff;text-shadow:0 4px 0 var(--red),0 
 #saveImage{background:#fffcf2;color:#143839;border:1px solid #c9b38b}
 #again{width:100%;background:#bf291f;color:white;min-height:49px;border-radius:14px;box-shadow:0 4px 0 #801e19;font:400 17px "Mochiy Pop One",sans-serif}
 #again:active{transform:translateY(2px);box-shadow:0 2px 0 #801e19}
+#lab{display:inline-block;color:#214240;font-size:13px;padding:14px 4px 5px;text-underline-offset:3px}
 #manual{font-size:13px}
 #manual summary{line-height:42px;color:#395250}
 #manual p{margin:0 0 8px}

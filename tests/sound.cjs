@@ -80,10 +80,19 @@ async function check(browser) {
     });
   });
   const ready = () => page.waitForSelector('#load', {state:'detached', timeout:20000});
+  await page.addInitScript(() => {
+    window.starts = 0;
+    Object.defineProperty(window, 'recordSantaStart', {
+      set(fn) { this.onStart = () => { this.starts++; fn(); }; },
+      get() { return this.onStart; }
+    });
+  });
   await page.goto('http://localhost/santa_-flyingdisc/');
   await ready();
+  assert.equal(await page.evaluate(() => starts), 0);
   assert.equal(requests, 0);
   await page.touchscreen.tap(100, 305);
+  assert.equal(await page.evaluate(() => starts), 1);
   assert.equal(await page.evaluate(() => __game.G.mode), 'aim');
   assert.equal(await page.evaluate(() => __game.G.thrown), false);
   assert.equal(await page.evaluate(() => cues.filter(k => k === 'start').length), 1);
@@ -204,9 +213,11 @@ async function check(browser) {
   }
   await page.setViewportSize({width:700,height:320});
   await page.click('#resultSound');
+  assert.equal(await page.evaluate(() => starts), 1);
   assert.equal(await page.evaluate(() => tracks.size), 0);
   await page.click('#again');
   await page.waitForFunction(() => __game.G.mode === 'aim' && !__game.G.miss);
+  assert.equal(await page.evaluate(() => starts), 2);
   assert.equal(await page.getAttribute('#scoreImage','src'), null);
   await page.reload();
   await ready();
@@ -239,6 +250,7 @@ async function check(browser) {
   await page.mouse.move(150, 100);
   await page.mouse.up();
   await page.waitForFunction(() => __game.G.thrown);
+  assert.equal(await page.evaluate(() => starts), 1);
   assert.deepEqual(errors, []);
 }
 
