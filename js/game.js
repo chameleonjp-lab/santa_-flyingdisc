@@ -180,12 +180,13 @@ function boot(saved) {
 
   // --- 当たり判定 ---
   const inPoly = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
+  const NECK = 1.77;   // 雪だるまの首の高さ
   function check(o, s) {
     const [x, y, z] = s.p;
     for (const p of props) {
       const t = p.userData.tree, m = p.userData.man;
       if (t && y < t[2] && Math.hypot(x - t[0], z - t[1]) < t[3] * .8 * (1 - y / t[2]) + .16) { burst(x, y, z); return fail('木にひっかかった', 'スワイプを曲げて、木をよけてみよう', 'snow'); }
-      if (m) { const k = m[2], q = (cy, r) => Math.hypot(x - m[0], y - cy * k, z - m[1]) < r * k + .24; if (q(.45, .55) || q(1.12, .41) || q(1.7, .33) || q(2.05, .24)) { if (y > 1.35 * k && p.userData.head) { p.userData.head = 0; const R = window.ART.man.rect, d = S.EYE[2] - m[1], cut = ((1.77 - S.EYE[1]) / d - R[2]) / (R[3] - R[2]), h = S.cut('man', m[1], m[0] < 0), cy = 2.08; p.material.uniforms.y.value.set(0, cut); h.material.uniforms.y.value.set(cut, 1); h.geometry.translate(-m[0] - Math.sign(m[0]) * SIDE, -cy, -m[1]); h.position.set(m[0], cy, m[1]); h.renderOrder = 9; scene.add(h); props.push(h); headOff = { o: h, v: [s.v[0] * .4, 3.2, s.v[2] * .3], r: .34 }; } burst(x, y, z); return fail('雪だるまに命中', 'ごめんね。曲げてよけてみよう', 'snow'); } }
+      if (m) { const k = m[2], q = (cy, r) => Math.hypot(x - m[0], y - cy * k, z - m[1]) < r * k + .24; const top = p.userData.head;   /* 頭が落ちたあとは、首より上は何もないので素通りさせる */ if (top ? q(.45, .55) || q(1.12, .41) || q(1.7, .33) || q(2.05, .24) : y < NECK + .06 && (q(.45, .55) || q(1.12, .41))) { if (y > 1.35 * k && p.userData.head) { p.userData.head = 0; const R = window.ART.man.rect, d = S.EYE[2] - m[1], cut = ((NECK - S.EYE[1]) / d - R[2]) / (R[3] - R[2]), h = S.cut('man', m[1], m[0] < 0), cy = 2.08; p.material.uniforms.y.value.set(0, cut); h.material.uniforms.y.value.set(cut, 1); h.geometry.translate(-m[0] - Math.sign(m[0]) * SIDE, -cy, -m[1]); h.position.set(m[0], cy, m[1]); h.renderOrder = 9; scene.add(h); props.push(h); headOff = { o: h, v: [s.v[0] * .4, 3.2, s.v[2] * .3], r: .34 }; } burst(x, y, z); return fail('雪だるまに命中', 'ごめんね。曲げてよけてみよう', 'snow'); } }
     }
     if (o[2] > -cfg.D && z <= -cfg.D) {
       const k = (-cfg.D - o[2]) / (z - o[2]), hx = o[0] + (x - o[0]) * k, hy = o[1] + (y - o[1]) * k;
