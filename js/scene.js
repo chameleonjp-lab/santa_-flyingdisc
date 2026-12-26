@@ -25,12 +25,15 @@ S.env = function (gl) {
 };
 
 // --- 家（背景ぜんぶ） ---
+// 絵から測った、家の正面の輪郭（雪の積もった屋根とえんとつまで）。当たり判定と、家の後ろに隠すことの両方に使う
+const OUT = [[[4, 2.7], [4.65, 2.65], [4.9, 2.95], [4.85, 3.1], [4.6, 3.57], [4, 3.93], [3, 4.5], [2.4, 4.87], [2, 5.1], [1.5, 5.38], [1, 5.66], [.4, 6], [0, 6.1]], [[4, 5.1], [4.65, 5.35], [4.88, 5.55], [4.85, 5.75], [4.6, 6.28], [4, 6.7], [3, 7.3], [2.4, 7.78], [2, 8.1], [1.6, 8.32], [1, 8.65], [.4, 9.08], [0, 9.2]]]
+  .map((a, i) => { const top = i ? 8.37 : 5.76, x0 = i ? 1.6 : 1.5, r = []; for (const p of a) { if (p[0] > x0 && p[0] < 2.4) continue; r.push(p); if (p[0] === 2.4) r.push([2.4, top], [x0, top]); } return [[4, 0], ...r, ...a.slice(0, -1).reverse().map(p => [-p[0], p[1]]), [-4, 0]]; });
 S.house = function (key, wins) {
-  const g = new T.Group(), A = window.ART['win' + key], D = A.D, two = key !== 'A', H = two ? 5.7 : 3.1, R = two ? 2.7 : 2.3; g.userData = { H, D, poly: [[-4.6, H - .35], [0, H + R + .35], [4.6, H - .35]], wins: [], smoke: { x: 2.16, y: H + R * .75 + 1.4, z: -2.6 } };
+  const g = new T.Group(), A = window.ART['win' + key], D = A.D, two = key !== 'A', H = two ? 5.7 : 3.1, R = two ? 2.7 : 2.3, sil = OUT[two ? 1 : 0]; g.userData = { H, D, sil, snow: two ? 1.5 : 1.25, under: x => two ? H + 2.25 - .69 * Math.abs(x) : H + 1.85 - .54 * Math.abs(x), wins: [], smoke: { x: 2.16, y: H + R * .75 + 1.4, z: -2.6 } };
   const bg = new T.Mesh(plane(FULL, -90), raw({ depthTest: false, uniforms: { m: { value: tex['plate' + key] } }, fragmentShader: `uniform sampler2D m;varying vec2 u;${DEC}void main(){gl_FragColor=vec4(dec(texture2D(m,u).rgb),1.);}` })); bg.renderOrder = -20; bg.frustumCulled = false; g.add(bg);
   const FE = 'float fe(vec2 u){vec2 e=smoothstep(vec2(0.),vec2(.1),u)*smoothstep(vec2(0.),vec2(.1),1.-u);return e.x*e.y;}';
   // 見えない壁：部屋の中の物は、窓の穴からだけ見える
-  const sh = new T.Shape(); [[-4.05, -.5], [4.05, -.5], [4.05, H - .3], [4.62, H - .45], [0, H + R + .5], [-4.62, H - .45], [-4.05, H - .3]].forEach((p, i) => i ? sh.lineTo(...p) : sh.moveTo(...p));
+  const sh = new T.Shape(); [[-4, -.5], [4, -.5], ...sil].forEach((p, i) => i ? sh.lineTo(...p) : sh.moveTo(...p));
   wins.forEach((c, i) => {
     const r = A.rects[i].rect, gr = A.rects[i].glow, t = tex, near = new T.Mesh(plane(r, -80), raw({ depthTest: false, ...over, transparent: false, uniforms: { m: { value: t['win' + key + i] } }, fragmentShader: `uniform sampler2D m;varying vec2 u;${DEC}${FE}void main(){float a=fe(u);gl_FragColor=vec4(dec(texture2D(m,u).rgb)*a,a);}` })); near.renderOrder = -19; near.frustumCulled = false; g.add(near);
     const lit = { value: c.lit ? 1 : 0 }, sx = (gr[1] - gr[0]) / (r[1] - r[0]), sy = (gr[3] - gr[2]) / (r[3] - r[2]);
@@ -47,6 +50,13 @@ S.house = function (key, wins) {
 // 左半分が色、右半分が透け具合の画像を貼る板
 S.sprite = function (t, geo, flip) {
   const m = new T.Mesh(geo, raw({ ...over, side: T.DoubleSide, uniforms: { m: { value: t }, g: { value: 1 }, o: { value: 1 }, f: { value: flip ? 1 : 0 }, y: { value: new T.Vector2(0, 1) }, t: { value: new T.Color(1, 1, 1) } }, fragmentShader: `uniform sampler2D m;uniform float g,o,f;uniform vec2 y;uniform vec3 t;varying vec2 u;${DEC}void main(){if(u.y<y.x||u.y>y.y)discard;vec2 v=vec2(clamp(mix(u.x,1.-u.x,f),.002,.998)*.5,u.y);float a=texture2D(m,v+vec2(.5,0.)).g;if(a<.004)discard;vec3 c=dec(texture2D(m,v).rgb);gl_FragColor=vec4(c*g*t*o,a*o);}` })); m.frustumCulled = false; return m;
+};
+// 絵の形そのものでの当たり判定。円盤（横の半径 rx・縦の半径 ry、見た目より少し小さめ）が、絵の不透明な所に重なる割合を返す。top より上は切り取られて無い
+const masks = {}, mask = name => { if (masks[name]) return masks[name]; const im = tex[name].image, w = im.width >> 1, h = im.height, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, w, 0, w, h, 0, 0, w, h); const p = g.getImageData(0, 0, w, h).data, a = new Uint8Array(w * h); for (let i = 0; i < a.length; i++) a[i] = p[i * 4 + 1] > 153 ? 1 : 0; return masks[name] = { a, w, h }; };
+S.cover = function (name, z, flip, x, y, rx, ry, top = 1) {
+  const m = mask(name), r = window.ART[name].rect, d = EYE[2] - z; let n = 0, k = 0;
+  for (let i = -4; i <= 4; i++) for (let j = -2; j <= 2; j++) { const a = i / 4, b = j / 2; if (a * a + b * b > 1.05) continue; n++; let u = (x + a * rx - EYE[0]) / d; if (flip) u = -u; const p = (u - r[0]) / (r[1] - r[0]), q = (y + b * ry - EYE[1]) / d, v = (q - r[2]) / (r[3] - r[2]); if (p >= 0 && p < 1 && v >= 0 && v < Math.min(1, top) && m.a[Math.floor((1 - v) * m.h) * m.w + Math.floor(p * m.w)]) k++; }
+  return k / n;
 };
 S.cut = function (name, z, flip) { let r = window.ART[name].rect; if (flip) r = [-r[1], -r[0], r[2], r[3]]; return S.sprite(tex[name], plane(r, z), flip); };
 S.setCut = function (m, name, z) { m.geometry.dispose(); m.geometry = plane(window.ART[name].rect, z); m.material.uniforms.m.value = tex[name]; };

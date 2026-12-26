@@ -91,12 +91,12 @@ function boot(saved) {
 
   // --- 状態 ---
   const MAX = 5, G = { thrown: false, mode: 'title', stage: 1, got: 0, pts: 0, miss: 0, streak: 0, best: +store.get('sf-best') || 0, done: [] };
-  let cfg, house, props = [], shards = [], fly = null, tl = 0, slow = 0, view = null, pose = 'idle', clock = 0, sensI = +(store.get('sf-sens') ?? 1), body = null, headOff = null, wind = 0, rank = null;
+  let cfg, house, props = [], shards = [], lie = null, fly = null, tl = 0, slow = 0, view = null, pose = 'idle', clock = 0, sensI = +(store.get('sf-sens') ?? 1), body = null, headOff = null, wind = 0, rank = null;
   const sens = [['よわめ', .72], ['ふつう', 1], ['つよめ', 1.4]]; if (!sens[sensI]) sensI = 1;
 
   const lit = () => house.userData.wins.filter(w => w.cfg.lit), left = () => lit().filter(w => !w.broken);
   function build() {
-    [house, ...props, ...shards.map(s => s.mesh)].forEach(o => { if (o) { scene.remove(o); S.dispose(o); } }); props = []; shards = []; headOff = null; lamp.intensity = 0;
+    [house, ...props, ...shards.map(s => s.mesh)].forEach(o => { if (o) { scene.remove(o); S.dispose(o); } }); props = []; shards = []; headOff = lie = null; lamp.intensity = 0;
     cfg = plan(G.stage); wind = cfg.wind; house = S.house(cfg.key, cfg.wins); scene.add(house); const L = cfg.wins.filter(w => w.lit); lamp.position.set(L.reduce((s, w) => s + w.x, 0) / L.length, 2.6, -cfg.D + 1.8); lamp.intensity = 5;
     cfg.trees.forEach(t => { const o = S.cut('tree', t[1], t[0] < 0); o.position.x -= Math.sign(t[0]) * SIDE; o.renderOrder = 8; o.userData.tree = t; scene.add(o); props.push(o); });
     if (cfg.man) { const o = S.cut('man', cfg.man[1], cfg.man[0] < 0); o.position.x -= Math.sign(cfg.man[0]) * SIDE; o.renderOrder = 9; o.userData.man = cfg.man; o.userData.head = 1; scene.add(o); props.push(o); }
@@ -180,31 +180,38 @@ function boot(saved) {
 
   // --- 当たり判定 ---
   const inPoly = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
-  const NECK = 1.77;   // 雪だるまの首の高さ
+  const NECK = 1.77, RX = .3, RY = .07, SLED = -3.9;   // 雪だるまの首の高さ／当たりに使う円盤の大きさ／そりの奥行き
+  // 木や雪だるまの絵に、円盤が重なっているか（絵の置き場所を SIDE だけ内側へずらしたぶんも合わせる）
+  const block = (p, x, y) => { const t = p.userData.tree || p.userData.man, tree = !!p.userData.tree; return !!t && S.cover(tree ? 'tree' : 'man', t[1], t[0] < 0, x + Math.sign(t[0]) * SIDE, y, RX, RY, p.material.uniforms.y.value.y) > .34; };
+  // 物に当たったら、その手前ではね返って落ちる
+  const bounce = (s, x, y, z) => { s.p = [x, y, z + .14]; s.v = [s.v[0] * .5, 0, Math.abs(s.v[2]) * .4]; };
   function check(o, s) {
-    const [x, y, z] = s.p;
+    const [x, y, z] = s.p, at = q => { const k = (q - o[2]) / (z - o[2]); return o[2] > q && z <= q ? [o[0] + (x - o[0]) * k, o[1] + (y - o[1]) * k] : null; };
     for (const p of props) {
-      const t = p.userData.tree, m = p.userData.man;
-      if (t && y < t[2] && Math.hypot(x - t[0], z - t[1]) < t[3] * .8 * (1 - y / t[2]) + .16) { burst(x, y, z); return fail('木にひっかかった', 'スワイプを曲げて、木をよけてみよう', 'snow'); }
-      if (m) { const k = m[2], q = (cy, r) => Math.hypot(x - m[0], y - cy * k, z - m[1]) < r * k + .24; const top = p.userData.head;   /* 頭が落ちたあとは、首より上は何もないので素通りさせる */ if (top ? q(.45, .55) || q(1.12, .41) || q(1.7, .33) || q(2.05, .24) : y < NECK + .06 && (q(.45, .55) || q(1.12, .41))) { if (y > 1.35 * k && p.userData.head) { p.userData.head = 0; const R = window.ART.man.rect, d = S.EYE[2] - m[1], cut = ((NECK - S.EYE[1]) / d - R[2]) / (R[3] - R[2]), h = S.cut('man', m[1], m[0] < 0), cy = 2.08; p.material.uniforms.y.value.set(0, cut); h.material.uniforms.y.value.set(cut, 1); h.geometry.translate(-m[0] - Math.sign(m[0]) * SIDE, -cy, -m[1]); h.position.set(m[0], cy, m[1]); h.renderOrder = 9; scene.add(h); props.push(h); headOff = { o: h, v: [s.v[0] * .4, 3.2, s.v[2] * .3], r: .34 }; } burst(x, y, z); return fail('雪だるまに命中', 'ごめんね。曲げてよけてみよう', 'snow'); } }
+      const t = p.userData.tree, m = p.userData.man, c = (t || m) && at((t || m)[1]); if (!c || !block(p, ...c)) continue; const [cx, cy] = c, cz = (t || m)[1];
+      burst(cx, cy, cz + .2); if (t) { bounce(s, cx, cy, cz); return fail('木にひっかかった', 'スワイプを曲げて、木をよけてみよう', 'snow'); }
+      if (cy > NECK - .05 && p.userData.head) { p.userData.head = 0; const R = window.ART.man.rect, d = S.EYE[2] - m[1], cut = ((NECK - S.EYE[1]) / d - R[2]) / (R[3] - R[2]), h = S.cut('man', m[1], m[0] < 0), hy = 2.08; p.material.uniforms.y.value.set(0, cut); h.material.uniforms.y.value.set(cut, 1); h.geometry.translate(-m[0] - Math.sign(m[0]) * SIDE, -hy, -m[1]); h.position.set(m[0], hy, m[1]); h.renderOrder = 9; scene.add(h); props.push(h); headOff = lie = { o: h, v: [s.v[0] * .4, 3.2, s.v[2] * .3], r: .34 }; }
+      bounce(s, cx, cy, cz); return fail('雪だるまに命中', 'ごめんね。曲げてよけてみよう', 'snow');
     }
+    // 地面に転がった雪だるまの頭と、左に止めてあるそり
+    if (lie && !headOff) { const h = lie.o.position, c = at(h.z); if (c && Math.hypot(c[0] - h.x, c[1] - h.y) < lie.r + .15) { burst(...c, h.z + .2); bounce(s, ...c, h.z); return fail('転がった頭に当たった', 'もっと速くスワイプしてみよう', 'snow'); } }
+    { const c = at(SLED); if (c && c[0] < -3.6 && c[0] > -6.8 && c[1] < (c[0] < -4.2 && c[0] > -5.3 ? 1.7 : 1.2)) { bounce(s, ...c, SLED); return fail('そりにぶつかった', '家の窓をねらってみよう', 'thud'); } }
     if (o[2] > -cfg.D && z <= -cfg.D) {
       const k = (-cfg.D - o[2]) / (z - o[2]), hx = o[0] + (x - o[0]) * k, hy = o[1] + (y - o[1]) * k;
       if (hy > .1) for (const w of house.userData.wins) { const c = w.cfg, dx = hx - c.x, dy = hy - c.y; if (c.round ? Math.hypot(dx, dy) < c.w / 2 + .14 : Math.abs(dx) < c.w / 2 + .12 && Math.abs(dy) < c.h / 2 + .12) return smash(w, dx, dy, s); }
-      const H = house.userData.H, wall = [[-cfg.W / 2, 0], [-cfg.W / 2, H - .3], ...house.userData.poly, [cfg.W / 2, H - .3], [cfg.W / 2, 0]];
-      if (inPoly(wall, hx, hy)) {
-        s.p = [hx, hy, -cfg.D + .1]; s.v[2] *= -.28; s.v[0] *= .4; burst(hx, hy, -cfg.D + .25, .5);
+      const U = house.userData, wall = U.sil; if ([0, -.2, .2].some(q => inPoly(wall, hx + q, hy))) {
+        s.p = [hx, hy, -cfg.D + .1]; s.v[2] *= -.28; s.v[0] *= .4; s.v[1] *= .15; burst(hx, hy, -cfg.D + .25, .5);
         const t = left().map(w => w.cfg).sort((a, b) => Math.hypot(a.x - hx, a.y - hy) - Math.hypot(b.x - hx, b.y - hy))[0], dx = t.x - hx, dy = t.y - hy, a = []; if (Math.abs(dx) > t.w / 2) a.push(dx > 0 ? 'もう少し右へ' : 'もう少し左へ'); if (Math.abs(dy) > t.h / 2) a.push(dy > 0 ? 'もう少し速く' : 'もう少しゆっくり');
-        return fail(hy > H + .3 && Math.abs(hx) > 1 ? 'やねにゴツン' : 'かべにゴツン', a.join('、') || 'おしい！', 'thud');
+        return fail(hx > 1.4 && hx < 2.6 && hy > U.under(hx) + U.snow ? 'えんとつにゴツン' : hy > U.under(hx) ? 'やねにゴツン' : 'かべにゴツン', a.join('、') || 'おしい！', 'thud');
       }
     }
     if (y < .09) { s.p[1] = .09; burst(x, .05, z, 1.2); return z < -cfg.D ? fail('とおりすぎた', '家をねらって、もう一度', 'snow') : fail('雪にボフッ', 'もっと速くスワイプしてみよう', 'snow'); }
     if (z < -cfg.D - 7 || Math.abs(x) > 15 || s.t > 4.5) return fail('とんでいった', y > 5 ? 'もう少しゆっくりでも届きます' : '家の窓をねらってみよう', '');
   }
-  function fail(a, b, snd) { G.mode = 'after'; G.miss++; G.streak = 0; tl = 0; body = { p: fly.p, v: fly.v.map(v => v * .35), n: fly.n, floor: .09 }; if (a === 'とんでいった') body = null; if (snd === 'thud') body.v = fly.v.slice(); fly = null; pose = 'sad'; if (G.miss < MAX) scold('blame'); else { santa.play('sad', { fade: .2 }); later(.5, () => sulk(true)); } if (snd) sfx(snd); if (snd === 'thud') view = null; say(a, b, true); G.next = 1.75; hud(); save(); return true; }
+  function fail(a, b, snd) { G.mode = 'after'; G.miss++; G.streak = 0; tl = 0; body = { p: fly.p, v: fly.v.map(v => v * .35), n: fly.n, floor: fly.p[2] < -cfg.D + 1 && Math.abs(fly.p[0]) < 1.1 ? .2 : .09 }; if (a === 'とんでいった') body = null; if (snd === 'thud') body.v = fly.v.slice(); fly = null; pose = 'sad'; if (G.miss < MAX) scold('blame'); else { santa.play('sad', { fade: .2 }); later(.5, () => sulk(true)); } if (snd) sfx(snd); if (snd === 'thud') view = null; say(a, b, true); G.next = 1.75; hud(); save(); return true; }
   function smash(w, hx, hy, s) {
-    const c = w.cfg, was = w.broken, d = Math.hypot(hx, hy); G.mode = 'after'; tl = 0; fly = null; hx = clamp(hx, -c.w / 2 + .3, c.w / 2 - .3); hy = clamp(hy, -c.h / 2 + .2, c.h / 2 - .2);
-    body = { p: [c.x + hx, c.y + hy, -cfg.D - .1], v: s.v.map(v => v * .3), n: s.n, floor: c.y - c.h / 2 - .02, room: w }; const q = cfg.D + 5.6, a = vw / vh; view = calm ? null : { x: c.x / q, y: (c.y - 2.75) / q, h: Math.max(.2, .2 / a) };
+    const c = w.cfg, was = w.broken, d = Math.hypot(hx, hy); G.mode = 'after'; tl = 0; fly = null; const ax = hx, ay = hy; hx = clamp(hx, -c.w / 2 + .3, c.w / 2 - .3); hy = clamp(hy, -c.h / 2 + .2, c.h / 2 - .2);
+    body = { p: [c.x + ax, c.y + ay, -cfg.D - .1], v: s.v.map(v => v * .3), n: s.n, floor: c.y - c.h / 2 - .02, room: w }; const q = cfg.D + 5.6, a = vw / vh; view = calm ? null : { x: c.x / q, y: (c.y - 2.75) / q, h: Math.max(.2, .2 / a) };
     if (!was) {
       w.broken = true; w.pane.visible = false; slow = calm ? 0 : .42; sfx('glass'); deer.play('d_jump', { fade: .06 });
       S.gu.w.value.set(1, .6, .28).multiplyScalar(c.lit ? 1 : .02);
@@ -267,7 +274,7 @@ function boot(saved) {
     if (fly) { acc += dt; while (acc > F.P.dt && fly) { acc -= F.P.dt; const o = fly.p.slice(); F.step(fly, F.P.dt, wind); path.push(fly.p.slice()); if (check(o, fly)) break; } if (fly) { disc.position.set(...fly.p); nv.set(...fly.n); spin -= fly.spin * dt * 13; } }
     else if (body) {
       const b = body, r = b.room; b.v[1] -= 9 * dt; for (let i = 0; i < 3; i++) b.p[i] += b.v[i] * dt; if (b.p[1] < b.floor + .05) { b.p[1] = b.floor + .05; b.v[1] = Math.abs(b.v[1]) * .28; b.v[0] *= .9 ** (dt * 60); b.v[2] *= .9 ** (dt * 60); }
-      if (r) { b.p[2] = clamp(b.p[2], -cfg.D - 1.5, 0); b.p[0] = clamp(b.p[0], r.cfg.x - r.cfg.w / 2 + .2, r.cfg.x + r.cfg.w / 2 - .2); } nv.lerp(up, 1 - Math.exp(-dt * 5)).normalize(); spin += dt * 5 * Math.exp(-tl * 2); disc.position.set(...b.p);
+      if (r) { b.p[2] = clamp(b.p[2], -cfg.D - 1.5, 0); b.p[0] = lerp(b.p[0], clamp(b.p[0], r.cfg.x - r.cfg.w / 2 + .2, r.cfg.x + r.cfg.w / 2 - .2), 1 - Math.exp(-dt * 14)); } nv.lerp(up, 1 - Math.exp(-dt * 5)).normalize(); spin += dt * 5 * Math.exp(-tl * 2); disc.position.set(...b.p);
     }
     if (G.mode === 'after' && (tl += dt0) > G.next) advance();
     // 手から離れた直後は、手の位置から飛ぶ道すじへなめらかに寄せる
@@ -278,7 +285,7 @@ function boot(saved) {
     if (G.mode === 'after') trailA = Math.max(0, trailA - dt0 * 1.8); trail.visible = trailA > 0 && path.length > 2; if (trail.visible) { const n = path.length; for (let i = 0; i < TR; i++) { const f = i / (TR - 1) * (n - 1), a = path[Math.floor(f)], b = path[Math.min(n - 1, Math.floor(f) + 1)], k = f % 1, w = .015 + .06 * i / TR, x = lerp(a[0], b[0], k), y = lerp(a[1], b[1], k), z = lerp(a[2], b[2], k), al = trailA * (.02 + .2 * i / TR); tPos.set([x - w, y, z, x + w, y, z], i * 6); tCol.set([.75, .62, .42, al, .6, .66, .75, al], i * 8); } tg.attributes.position.needsUpdate = tg.attributes.color.needsUpdate = true; }
     // ガラス片
     for (const s of shards) { if (s.rest) continue; if (s.wait > 0) { s.wait -= dt; continue; } s.v[1] -= 9 * dt; const p = s.mesh.position; p.x += s.v[0] * dt; p.y += s.v[1] * dt; p.z += s.v[2] * dt; if (s.back) p.z = Math.max(p.z, -cfg.D - 1.7); s.mesh.rotation.x += s.w[0] * dt; s.mesh.rotation.y += s.w[1] * dt; s.mesh.rotation.z += s.w[2] * dt; if (p.y < s.floor + .03) { p.y = s.floor + .03; if (Math.abs(s.v[1]) < 1.2) { s.rest = true; s.mesh.rotation.x = Math.PI / 2; s.mesh.rotation.y = 0; } else { s.v[1] *= -.25; s.v[0] *= .5; s.v[2] *= .5; } } }
-    if (headOff) { const h = headOff, p = h.o.position; h.v[1] -= 9 * dt; p.x += h.v[0] * dt; p.y += h.v[1] * dt; p.z += h.v[2] * dt; h.o.rotation.z -= dt * 3.2 * Math.sign(h.v[0] || 1); if (p.y < h.r) { p.y = h.r; h.v[1] = Math.abs(h.v[1]) * .35; h.v[0] *= .7; h.v[2] *= .7; if (Math.abs(h.v[1]) < .4) headOff = null; } }
+    if (headOff) { const h = headOff, p = h.o.position; h.v[1] -= 9 * dt; p.x += h.v[0] * dt; p.y += h.v[1] * dt; p.z = Math.max(p.z + h.v[2] * dt, -cfg.D + .4); h.o.rotation.z -= dt * 3.2 * Math.sign(h.v[0] || 1); if (p.y < h.r) { p.y = h.r; h.v[1] = Math.abs(h.v[1]) * .35; h.v[0] *= .7; h.v[2] *= .7; if (Math.abs(h.v[1]) < .4) headOff = null; } }
     house.userData.wins.forEach((w, i) => { if (w.pop == null) return; w.pop += dt; const t = Math.max(0, w.pop - .16), k = 1 - Math.exp(-t * 6) * Math.cos(t * 11), hh = w.cfg.h / 2; w.folk.position.y = lerp(-hh - 1.2, -hh + (w.mad ? .04 : -.1), k) + (w.mad ? 0 : Math.abs(Math.sin(clock * 5 + i)) * .05); w.folk.rotation.z = w.mad ? 0 : Math.sin(clock * 5 + i) * .035; if (!w.mad && !w.party && t > .15) { w.party = true; emit(w.cfg.x, w.cfg.y + .1, -cfg.D + .15, 46, { v: 1.5, up: 1.7, vz: 1.1, g: 2.2, drag: 1.2, s: .045, life: 2.1, k: 2, c: [[.95, .6, .16], [.62, .03, .03], [.95, .6, .16], [.75, .72, .66]] }); } if (w.mad && w.pop > 3.2) w.folk.visible = false; });
     if (!calm && Math.random() < dt0 * 5) { const q = house.userData.smoke; emit(q.x, q.y, -cfg.D + q.z, 1, { v: .06, up: .55, vx: wind * .15 + .1, g: -.05, s: .55, life: 4.5, k: 1, a: .2, grow: 1.1, c: [[.3, .37, .48], [.24, .31, .42]] }); }
     for (let i = 0; i < BN; i++) { const b = bit[i], k = i * 4; if (b.life <= 0) { bits.col[k + 3] = 0; continue; } b.life -= dt; b.vy -= b.g * dt; const f = Math.exp(-b.drag * dt); b.vx *= f; b.vy *= f; b.vz *= f; b.x += b.vx * dt; b.y = Math.max(-.02, b.y + b.vy * dt); b.z += b.vz * dt; const q = Math.max(0, b.life / b.max); bits.pos.set([b.x, b.y, b.z], i * 3); bits.dat.set([b.s * (1 + b.grow * (1 - q)), b.k, b.k === 2 ? (b.r + (1 - q) * 1.4) % 1 : b.r], i * 3); bits.col.set([...b.c, b.a * (b.k === 1 ? Math.min(1, (1 - q) * 9) * q : Math.min(1, q * 3))], k); } bits.up();
@@ -295,7 +302,7 @@ function boot(saved) {
   function frame(t) { const raw = t - prev, dt = Math.min(.05, raw / 1000 || .016); prev = t; if (raw < 200 && raw > 0) { fT += raw; if (++fN >= 45) { if (fT / fN > 27 && res > .5) { res *= .82; resize(); } fN = fT = 0; } } tick(dt); draw(); requestAnimationFrame(frame); }
   if (saved && saved.play) { Object.assign(G, { stage: saved.stage, got: saved.got, pts: saved.pts, miss: saved.miss, streak: saved.streak, mode: 'aim', thrown: true }); $('title').classList.add('off'); box.classList.remove('wait'); }
   build(); if (saved && saved.play && saved.stage <= 6) { (saved.done || []).forEach(i => { const w = house.userData.wins[i]; if (w) { w.broken = true; w.pane.visible = false; } }); if (!left().length) build(); zones(); hud(); } save();
-  window.__game = { G, go, get cfg() { return cfg; }, get left() { return left(); }, tick, render: draw, launch, need, disc, swipe: a => shoot(read(a)), get route() { return route; }, HAND, S, scene, cam, toScreen, aimCam, F, santa, deer, scold, get fly() { return fly; } };
+  window.__game = { G, go, get cfg() { return cfg; }, get left() { return left(); }, tick, render: draw, launch, need, disc, swipe: a => shoot(read(a)), block, get props() { return props; }, get body() { return body; }, get route() { return route; }, HAND, S, scene, cam, toScreen, aimCam, F, santa, deer, scold, get fly() { return fly; } };
   aimCam(); Object.assign(vNow, base()); santa.prime(); (async () => { for (let i = 0; i < 120 && !(santa.ready() && deer.ready()); i++) { santa.update(0); deer.update(0); await new Promise(k => setTimeout(k, 25)); } draw(); $('load').remove(); requestAnimationFrame(frame); })(); ['B', 'C', 'A'].reduce((p, k) => p.then(() => S.load(artOf(k))), window.Santa.load(window.Santa.rest)).catch(() => { });
 }
 const h = window.claude?.hot; if (h?.ready) h.ready(start); else start(h?.data);
