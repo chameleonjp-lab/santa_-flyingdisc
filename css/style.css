@@ -55,16 +55,15 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #start{pointer-events:auto;position:absolute;bottom:16px;left:50%;transform:translateX(-50%);white-space:nowrap;font-family:"Mochiy Pop One",sans-serif;font-size:17px;padding:0 22px;min-height:50px;border:2px solid white;background:var(--red);box-shadow:0 4px 0 #8b1720,0 6px 12px #0b18284d}
 #start:active{bottom:13px;box-shadow:0 1px 0 #8b1720}
 #title.off #start{pointer-events:none}
-@media(max-width:410px),(max-height:460px){#start{left:12px;transform:none;font-size:16px;padding:0 16px}}
+@media(max-height:460px){#start{left:12px;transform:none;font-size:16px;padding:0 16px}}
 #title.off{opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
 h1{font-size:clamp(26px,8.4vw,76px);color:#fff;text-shadow:0 4px 0 var(--red),0 8px 24px #0b1828}
 #title p{margin:10px 0 0;font-size:17px;text-shadow:0 1px 8px #0b1828}
 #how{display:flex;justify-content:center;gap:clamp(10px,4vw,40px);margin:0;padding:0;list-style:none;font-size:14px;line-height:1.35;text-shadow:0 1px 5px #0b1828,0 0 10px #0b1828}
 #how svg{display:block;width:44px;height:40px;margin:0 auto 2px;filter:drop-shadow(0 1px 2px #0b1828)}
 .wait .hud,.wait #sens{visibility:hidden}
-@media(max-width:899px){#title{display:block}#how{margin-top:16px}}
-@media(max-width:899px) and (max-height:560px){#how{display:none}#title{padding-top:8px}h1{font-size:min(8.4vw,34px)}#title p{margin-top:4px;font-size:14px;line-height:1.3}}
-@media(min-width:900px){#title{padding-top:3vh}h1{font-size:min(76px,9.4vh)}#title p{margin-top:6px;font-size:16px;line-height:1.35}#how{position:absolute;right:5vw;top:52%;flex-direction:column;gap:12px;text-align:left}#how li{display:flex;align-items:center;gap:10px}#how br{display:none}#how svg{width:34px;height:32px;margin:0}}
+@media(max-width:899px) and (max-height:560px){#how{display:none}h1{font-size:min(8.4vw,34px)}#title p{margin-top:4px;font-size:14px;line-height:1.3}}
+@media(min-width:900px){#title{padding-top:3vh}h1{font-size:min(76px,9.4vh)}#title p{margin-top:6px;font-size:16px;line-height:1.35}#how{position:absolute;right:5vw;top:52%;flex-direction:column;gap:12px;text-align:left}#how li{display:flex;align-items:center;gap:10px}#how svg{width:34px;height:32px;margin:0}}
 /* 配達記録の絵はがき */
 #game.results{touch-action:pan-y;cursor:auto}
 .results #tools,.results .hud,.results #talk,.results #pop{visibility:hidden}
@@ -104,7 +103,7 @@ h1{font-size:clamp(26px,8.4vw,76px);color:#fff;text-shadow:0 4px 0 var(--red),0 
 #again:active{transform:translateY(2px);box-shadow:0 2px 0 #801e19}
 #lab{display:inline-block;color:#214240;font-size:13px;padding:14px 4px 5px;text-underline-offset:3px}
 #manual{font-size:13px}
-#manual summary{line-height:42px;color:#395250}
+#manual summary{padding:11px 0;line-height:1.5;color:#395250}
 #manual p{margin:0 0 8px}
 #post{border:1px solid #c9b38b;border-radius:8px;padding:5px;width:100%;resize:none;font-size:16px;background:#fffdf6;color:#123837;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
 .postLinks{margin:6px 0 10px}
@@ -123,3 +122,89 @@ h1{font-size:clamp(26px,8.4vw,76px);color:#fff;text-shadow:0 4px 0 var(--red),0 
 #load{position:absolute;inset:0;display:grid;place-items:center;background:var(--deep);text-align:center;padding:16px}
 #track{width:200px;height:6px;border-radius:3px;background:#ffffff26;overflow:hidden;margin:12px auto 0}#bar{height:100%;width:0;background:var(--snow);transition:width .2s}
 @media(prefers-reduced-motion:reduce){.pop.on{animation:none;opacity:1}#lives .back{animation:none}}
+
+/* Pre-game language menu. Keep its gestures out of the swipe surface. */
+#language{
+  position:absolute;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));
+  display:flex;align-items:center;gap:8px;padding:0 14px;pointer-events:auto;touch-action:manipulation;
+  color:#fff;background:#092338eb;border:1px solid #ffedc5bf;box-shadow:0 3px 10px #061f3480;
+  font:700 14px/1 system-ui,sans-serif
+}
+#language svg{color:var(--gold)}
+#title.off #language{display:none}
+#languages{
+  color:#fff6da;background:linear-gradient(155deg,#113955,#09243c);border:1px solid #ffd98a;
+  border-radius:20px;padding:0;width:min(510px,94vw);max-width:none;max-height:90%;max-height:90dvh;
+  box-shadow:0 12px 50px #031426bf;overflow:auto;overscroll-behavior:contain;font:650 15px/1.35 system-ui,sans-serif
+}
+#languages::backdrop{background:#031521ac}
+#languages header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:#113955;padding:8px 12px 8px 20px;z-index:1}
+#languageTitle{font:750 21px/1.25 system-ui,sans-serif}
+#closeLanguage{font-size:27px;width:44px;padding:0;background:transparent}
+#choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px 12px 14px}
+#choices button{
+  display:flex;align-items:center;justify-content:space-between;gap:2px;text-align:left;border-radius:10px;
+  background:#ffffff0e;border:1px solid #ffffff26;padding:6px 10px;overflow-wrap:anywhere
+}
+#choices button[aria-pressed=true]{background:#ffda86;color:#09243c;font-weight:750;border-color:#fff0ca}
+#choices button[aria-pressed=true]::after{content:'✓';font-size:17px}
+#choices button:focus-visible{outline:2px solid white;outline-offset:1px}
+@media(hover:hover){#choices button[aria-pressed=false]:hover,#closeLanguage:hover,#language:hover{background:#205374}}
+@media(min-width:580px){#languages{width:min(620px,94vw)}#choices{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:370px){#choices{padding:4px 8px 10px}#choices button{font-size:13px;padding:5px 7px}}
+
+#title p,#how span{white-space:pre-line}
+h1,#title p,.pop,#tip{text-wrap:balance}
+html:not(:lang(ja)) :is(h1,h2,.pop b,#n,#top b,#start,#again){font-family:system-ui,sans-serif;font-weight:800}
+html:not(:lang(ja)) :is(h1,.pop b){line-height:1.15}
+html:not(:lang(ja)) #title p{font-size:clamp(14px,3.6vw,17px);line-height:1.35}
+html:not(:lang(ja)) #how{font-size:clamp(12px,3.25vw,14px)}
+html:not(:lang(ja)) #oh{font-size:clamp(16px,4.7vw,23px);letter-spacing:0}
+#how li,#oh,#manual summary,#actions>*,.postLinks>*{overflow-wrap:anywhere}
+#actions svg{flex:none}
+#tip{padding:0 10px}
+#tools{max-width:calc(100% - 24px)}
+@media(max-width:899px){
+  #title{display:block;padding-top:max(62px,calc(env(safe-area-inset-top) + 54px))}
+  html:not(:lang(ja)) h1{font-size:clamp(25px,7.3vw,46px)}
+  #how{gap:6px;max-width:440px;margin:16px auto 0}
+  #how li{flex:1}
+  #how span{display:block}
+}
+@media(min-width:900px){
+  #title>div{padding-inline:158px}
+  html:not(:lang(ja)) h1{font-size:min(4.75vw,7.4vh,72px)}
+}
+@media(max-height:460px) and (min-width:550px){
+  #title{padding-top:12px}
+  #title>div{padding-inline:154px clamp(0px,calc(50vw - 325px),154px)}
+  h1,html:not(:lang(ja)) h1{font-size:clamp(20px,4vw,34px)}
+  #title p,html:not(:lang(ja)) #title p{margin:6px 0 0;font-size:13px}
+  #how{display:none}
+}
+@media(max-width:540px){
+  #start{left:12px;transform:none;padding:0 12px;font-size:clamp(13px,4vw,16px);max-width:calc(100% - 130px);white-space:normal}
+  #tools button,#resultSound{padding:0 10px;font-size:13px}
+  #left{left:8px}#right{right:8px}
+  #lives{gap:2px}#lives svg{width:min(5.4vw,24px);height:auto}
+  #left small,#wind,#top small{font-size:clamp(11px,3.5vw,14px)}
+  #wind{gap:2px}#wind svg{width:8vw}
+  #top b{font-size:clamp(15px,4.8vw,21px)}
+  #tip{top:103px;font-size:14px}
+  .pop{top:26%}
+  html:not(:lang(ja)) .pop b{font-size:clamp(22px,6vw,30px)}
+}
+
+@media(max-height:700px) and (max-width:899px) and (min-height:561px){
+  #title p,html:not(:lang(ja)) #title p{margin-top:5px;font-size:13px;line-height:1.25}
+  #how{margin-top:8px;line-height:1.2;font-size:12px}
+  #how svg{width:30px;height:27px}
+  html:not(:lang(ja)) h1{font-size:clamp(21px,6.15vw,31px)}
+}
+@media(max-height:600px) and (min-width:900px){
+  #how{top:38%;gap:5px}
+}
+@media(max-width:350px){
+  #how{gap:3px}
+  #tools button{font-size:12px;padding:0 8px}
+}
