@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>窓割りサンタ</title>
+<meta name="claude:search" content="窓割りサンタ：足のおそいトナカイのせいで25日に配れなかったプレゼントを、怒ったサンタがトナカイに見せつけながら家の窓へ投げこむブラウザゲーム。フリスビー型のプレゼントをスワイプで投げる。速さで強さ、方向でねらい、曲げるとカーブ。5回失敗で終了。実写のような雪の森とサンタとトナカイ。Santa scolds slow reindeer, frisbee present throwing, window smash, flick physics game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="game" class="wait" aria-label="窓割りサンタのゲーム画面">
+  <canvas id="view"></canvas><canvas id="fade"></canvas><canvas id="ink"></canvas>
+  <div class="hud" id="left"><span id="n">0</span><small>個とどけた</small><small id="pts">0点</small></div>
+  <div class="hud" id="top"><b id="stage">1軒目</b><small id="rest"></small></div>
+  <div class="hud" id="tip" role="status"></div>
+  <div class="hud" id="right"><div id="lives" role="img"></div><div id="wind"></div><div id="heal" role="status">チャンス +1</div></div>
+  <div class="hud" id="gauge" aria-hidden="true"><div id="zones"></div><div id="fill"></div><div id="mark"></div><em>強さ</em></div>
+  <div id="talk"></div>
+  <div class="pop" id="pop" role="status"><b></b><span></span></div>
+  <div id="title">
+    <div><h1>窓割りサンタ</h1><p>トナカイの足がおそくて、もう26日。<br>明かりのついた窓へ、今すぐ投げこめ！</p></div>
+    <ul id="how">
+      <li><svg viewBox="0 0 44 40" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 36V8M13 16l9-9 9 9M9 36V26M35 36V26"/></svg>速さで<br>強さ</li>
+      <li><svg viewBox="0 0 44 40" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 36L8 10M7 19V9h9M22 36l14-26M28 9h9v10"/></svg>方向で<br>ねらい</li>
+      <li><svg viewBox="0 0 44 40" fill="none" stroke="#ffd166" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 36C4 26 8 12 28 9M20 3l9 6-6 9"/></svg>曲げると<br>カーブ</li>
+      <li><svg viewBox="0 0 44 40"><circle cx="22" cy="20" r="15" fill="#d4222b"/><path d="M22 5v30M7 20h30" stroke="#fff" stroke-width="5"/></svg>5回失敗で<br>おしまい</li>
+    </ul>
+  </div>
+  <div id="tools"><button id="sens" type="button">感度 ふつう</button><button id="snd" type="button" aria-pressed="true">音 あり</button></div>
+  <div id="over" role="dialog" aria-labelledby="oh"><div class="card"><h2 id="oh">今夜はここまで</h2><p id="oq"></p><div class="big" id="on">0</div><p>個のおくれたプレゼントをとどけました</p><p id="op"></p><p id="ob"></p><button id="again" type="button">もう一度あそぶ</button></div></div>
+  <div id="load"><div><p id="lt">雪をつもらせています…</p><div id="track"><div id="bar"></div></div></div></div>
+</main>
+<!-- サンタの動きの元の記録：The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/gift.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/santa.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
